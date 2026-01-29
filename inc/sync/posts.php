@@ -20,6 +20,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @return array Sync results with counts and errors.
  */
 function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
+  if ( ! defined( 'DOING_CONTENT_SYNC' ) ) {
+    define( 'DOING_CONTENT_SYNC', true );
+  }
+
   if ( ! is_multisite() ) {
     return [
       'success' => false,

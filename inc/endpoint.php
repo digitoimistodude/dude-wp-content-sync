@@ -15,6 +15,7 @@
 
 namespace Dude_WP_Content_Sync;
 
+// Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
   exit;
 }

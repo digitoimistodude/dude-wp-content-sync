@@ -38,10 +38,14 @@ function init() {
   // Sync.
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/posts.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/sync-back.php';
+  require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/auto-sync.php';
 
   // Admin.
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/admin/columns.php';
 
   // Run early so it never reaches theme rendering.
   add_action( 'init', __NAMESPACE__ . '\maybe_output_sync', 20 );
+
+  // Auto sync.
+  add_action( 'init', __NAMESPACE__ . '\register_auto_sync_hooks' );
 }

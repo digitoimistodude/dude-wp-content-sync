@@ -34,6 +34,7 @@ function get_sync_meta_key() {
 add_action( 'admin_init', __NAMESPACE__ . '\register_sync_admin_columns' );
 function register_sync_admin_columns() {
   $post_types = get_post_types( [ 'public' => true ], 'names' );
+  // Exclude attachments.
   $post_types = array_diff( $post_types, [ 'attachment' ] );
 
   foreach ( $post_types as $post_type ) {
