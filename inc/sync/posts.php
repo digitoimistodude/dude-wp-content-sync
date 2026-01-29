@@ -56,9 +56,11 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
   // Block rendering requires theme functions that aren't loaded during sync.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
-  // Fetch meta for each post before switching blogs.
+  // Fetch meta, terms, and thumbnail for each post before switching blogs.
   foreach ( $posts as $post ) {
     $post->synced_meta = get_post_meta( $post->ID );
+    $post->synced_terms = get_post_taxonomies_data( $post->ID );
+    $post->synced_thumbnail_url = get_the_post_thumbnail_url( $post->ID, 'full' );
   }
 
   // Switch to target blog.
@@ -106,13 +108,15 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
 }
 
 /**
- * Generate a hash of the syncable post data including meta.
+ * Generate a hash of the syncable post data including meta, terms, and thumbnail.
  *
- * @param WP_Post $post Post object.
- * @param array   $meta Optional meta array to include in hash.
- * @return string MD5 hash of post content and meta.
+ * @param WP_Post $post          Post object.
+ * @param array   $meta          Optional meta array to include in hash.
+ * @param array   $terms         Optional terms array to include in hash.
+ * @param string  $thumbnail_url Optional thumbnail URL to include in hash.
+ * @return string MD5 hash of post content, meta, terms, and thumbnail.
  */
-function generate_post_hash( $post, $meta = null ) {
+function generate_post_hash( $post, $meta = null, $terms = null, $thumbnail_url = null ) {
   $hash_data = [
     $post->post_title,
     $post->post_content,
@@ -124,7 +128,7 @@ function generate_post_hash( $post, $meta = null ) {
 
   // Include meta in hash if provided.
   if ( is_array( $meta ) && ! empty( $meta ) ) {
-    // Remove volatile keys that change frequently.
+    // Keys that change frequently taht should be excluded from hash.
     $exclude_from_hash = [
       '_edit_lock',
       '_edit_last',
@@ -134,8 +138,19 @@ function generate_post_hash( $post, $meta = null ) {
       '_encloseme',
     ];
 
+    // Remove meta keys that shouldn't affect the hash.
     $meta_for_hash = array_diff_key( $meta, array_flip( $exclude_from_hash ) );
     $hash_data['meta'] = $meta_for_hash;
+  }
+
+  // Include terms in hash if provided.
+  if ( is_array( $terms ) && ! empty( $terms ) ) {
+    $hash_data['terms'] = $terms;
+  }
+
+  // Include thumbnail URL in hash if provided.
+  if ( ! empty( $thumbnail_url ) ) {
+    $hash_data['thumbnail'] = $thumbnail_url;
   }
 
   return md5( wp_json_encode( $hash_data ) );
@@ -157,11 +172,13 @@ function sync_single_post( $source_post, $post_type ) {
     return 'skipped';
   }
 
-  // Get source meta (either from property or empty array).
+  // Get source meta, terms, and thumbnail.
   $source_meta = $source_post->synced_meta ?? [];
+  $source_terms = $source_post->synced_terms ?? [];
+  $source_thumbnail = $source_post->synced_thumbnail_url ?? '';
 
-  // Generate hash of source post including meta.
-  $source_hash = generate_post_hash( $source_post, $source_meta );
+  // Generate hash of source post including meta, terms, and thumbnail.
+  $source_hash = generate_post_hash( $source_post, $source_meta, $source_terms, $source_thumbnail );
 
   // If post exists, check if it has changed.
   if ( $existing ) {
@@ -187,14 +204,14 @@ function sync_single_post( $source_post, $post_type ) {
   ];
 
   if ( $existing ) {
+    // Update if post exists.
     $post_data['ID'] = $existing->ID;
-    $result = wp_update_post( $post_data, true );
+    $post_id = wp_update_post( $post_data, true );
 
-    if ( is_wp_error( $result ) ) {
-      return $result;
+    if ( is_wp_error( $post_id ) ) {
+      return $post_id;
     }
 
-    $post_id = $result;
     $action = 'updated';
   } else {
     // Create new post.
@@ -209,6 +226,16 @@ function sync_single_post( $source_post, $post_type ) {
 
   // Sync post meta.
   sync_post_meta( $source_meta, $post_id );
+
+  // Sync taxonomies.
+  sync_post_taxonomies( $source_terms, $post_id );
+
+  // Sync featured image URL.
+  if ( $source_thumbnail ) {
+    update_post_meta( $post_id, '_synced_thumbnail_url', $source_thumbnail );
+  } else {
+    delete_post_meta( $post_id, '_synced_thumbnail_url' );
+  }
 
   // Store the hash for future comparison.
   update_post_meta( $post_id, '_content_sync_hash', $source_hash );

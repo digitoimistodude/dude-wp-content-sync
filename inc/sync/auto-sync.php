@@ -7,8 +7,6 @@
 
 namespace Dude_WP_Content_Sync;
 
-use WP_Post;
-
 // Exit if accessed directly.
 if ( ! defined( 'ABSPATH' ) ) {
   exit;
@@ -47,7 +45,7 @@ function maybe_auto_sync_post( $post_id, $post ) {
     return;
   }
 
-  // Check if post type is syncable.
+  // Check if the post's post type is syncable.
   $syncable = get_syncable_post_types();
   if ( ! in_array( $post->post_type, $syncable, true ) ) {
     return;
@@ -60,10 +58,12 @@ function maybe_auto_sync_post( $post_id, $post ) {
 
   define( 'DOING_CONTENT_SYNC', true );
 
-  // Fetch meta before switching blogs.
+  // Attach meta, terms, and thumbnail to post object before switching blogs.
   $post->synced_meta = get_post_meta( $post_id );
+  $post->synced_terms = get_post_taxonomies_data( $post_id );
+  $post->synced_thumbnail_url = get_the_post_thumbnail_url( $post_id, 'full' );
 
-  // Disable Relevanssi indexing during sync.
+  // Disable Relevanssi indexing during sync to prevent block rendering errors.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
   switch_to_blog( 2 );

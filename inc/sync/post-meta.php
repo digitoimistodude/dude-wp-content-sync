@@ -31,6 +31,8 @@ function sync_post_meta( $source_meta, $target_post_id ) {
     '_content_sync_hash',
     '_pingme',
     '_encloseme',
+    '_thumbnail_id', // Handled separately via URL sync.
+    '_synced_thumbnail_url', // Managed by thumbnail sync.
   ];
 
   foreach ( $source_meta as $key => $values ) {
@@ -44,7 +46,7 @@ function sync_post_meta( $source_meta, $target_post_id ) {
       $values = [ $values ];
     }
 
-    // Delete existing meta first (handles multiple values cleanly).
+    // Delete existing meta first.
     delete_post_meta( $target_post_id, $key );
 
     // Add each value.

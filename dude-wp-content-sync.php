@@ -41,6 +41,8 @@ function init() {
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/auto-sync.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/post-meta.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/acf-fields.php';
+  require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/taxonomies.php';
+  require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/thumbnail.php';
 
   // Admin.
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/admin/columns.php';
