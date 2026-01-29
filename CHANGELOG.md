@@ -3,8 +3,20 @@
 ## [0.2.0] - 2026-01-29
 
 ### Added
-- Automatic sync on post save: Posts saved on the main site automatically sync to the multisite subsite
-- `DOING_CONTENT_SYNC` constant to prevent recursive sync operations
+- **Automatic sync on post save**: Posts saved on the main site now automatically sync to blog 2
+  - Uses `wp_after_insert_post` hook to catch all post and meta changes
+  - Includes `DOING_CONTENT_SYNC` constant to prevent recursive sync loops
+- **Post meta syncing**: All post meta (ACF fields, custom fields) now syncs alongside post content
+  - Meta is fetched before blog switch to ensure correct data
+  - Excludes internal WordPress meta keys (`_edit_lock`, `_edit_last`, etc.)
+- **Meta-aware change detection**: Content hash now includes meta data
+  - Meta-only changes now trigger sync (previously only post content changes did)
+- **ACF field for sync exclusion**: Added "Exclude from Sync" toggle
+  - Registered via PHP for all public post types
+  - Only appears on subsites (blog 2+), not main site
+
+### Changed
+- Refactored sync functions to pass meta via `$post->synced_meta` property
 
 ### Fixed
 - Auto-sync hook no longer interferes with batch sync operations

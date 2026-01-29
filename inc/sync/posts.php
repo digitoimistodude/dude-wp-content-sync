@@ -56,6 +56,11 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
   // Block rendering requires theme functions that aren't loaded during sync.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
+  // Fetch meta for each post before switching blogs.
+  foreach ( $posts as $post ) {
+    $post->synced_meta = get_post_meta( $post->ID );
+  }
+
   // Switch to target blog.
   switch_to_blog( $target_blog_id );
 
@@ -101,12 +106,13 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
 }
 
 /**
- * Generate a hash of the syncable post data.
+ * Generate a hash of the syncable post data including meta.
  *
  * @param WP_Post $post Post object.
- * @return string MD5 hash of post content.
+ * @param array   $meta Optional meta array to include in hash.
+ * @return string MD5 hash of post content and meta.
  */
-function generate_post_hash( $post ) {
+function generate_post_hash( $post, $meta = null ) {
   $hash_data = [
     $post->post_title,
     $post->post_content,
@@ -116,13 +122,29 @@ function generate_post_hash( $post ) {
     $post->post_date_gmt,
   ];
 
+  // Include meta in hash if provided.
+  if ( is_array( $meta ) && ! empty( $meta ) ) {
+    // Remove volatile keys that change frequently.
+    $exclude_from_hash = [
+      '_edit_lock',
+      '_edit_last',
+      '_wp_old_slug',
+      '_content_sync_hash',
+      '_pingme',
+      '_encloseme',
+    ];
+
+    $meta_for_hash = array_diff_key( $meta, array_flip( $exclude_from_hash ) );
+    $hash_data['meta'] = $meta_for_hash;
+  }
+
   return md5( wp_json_encode( $hash_data ) );
 }
 
 /**
  * Sync a single post to the current blog context.
  *
- * @param WP_Post $source_post Source post object.
+ * @param WP_Post $source_post Source post object (with synced_meta property).
  * @param string  $post_type Post type.
  * @return string|WP_Error 'created', 'updated', 'skipped' or WP_Error on failure
  */
@@ -135,14 +157,17 @@ function sync_single_post( $source_post, $post_type ) {
     return 'skipped';
   }
 
-  // Generate hash of source post.
-  $source_hash = generate_post_hash( $source_post );
+  // Get source meta (either from property or empty array).
+  $source_meta = $source_post->synced_meta ?? [];
+
+  // Generate hash of source post including meta.
+  $source_hash = generate_post_hash( $source_post, $source_meta );
 
   // If post exists, check if it has changed.
   if ( $existing ) {
     $stored_hash = get_post_meta( $existing->ID, '_content_sync_hash', true );
 
-    // Skip if content hasn't changed.
+    // Skip if content and meta haven't changed.
     if ( $stored_hash === $source_hash ) {
       return 'skipped';
     }
@@ -181,6 +206,9 @@ function sync_single_post( $source_post, $post_type ) {
 
     $action = 'created';
   }
+
+  // Sync post meta.
+  sync_post_meta( $source_meta, $post_id );
 
   // Store the hash for future comparison.
   update_post_meta( $post_id, '_content_sync_hash', $source_hash );

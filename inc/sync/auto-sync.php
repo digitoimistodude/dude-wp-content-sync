@@ -15,7 +15,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Register auto-sync hooks (main site only)
+ * Register auto-sync hooks (main site only).
  */
 function register_auto_sync_hooks() {
   if ( ! is_multisite() || 1 !== get_current_blog_id() ) {
@@ -28,12 +28,12 @@ function register_auto_sync_hooks() {
 /**
  * Auto-sync post to multisite on save.
  *
- * @param int     $post_id      Post ID.
- * @param WP_Post $post         Post object.
+ * @param int     $post_id Post ID.
+ * @param WP_Post $post    Post object.
  */
 function maybe_auto_sync_post( $post_id, $post ) {
   // Only auto sync from main site.
-  if ( 1 !== get_current_blog_id() ) {
+  if ( get_current_blog_id() !== 1 ) {
     return;
   }
 
@@ -60,8 +60,10 @@ function maybe_auto_sync_post( $post_id, $post ) {
 
   define( 'DOING_CONTENT_SYNC', true );
 
-  // Disable Relevanssi indexing during sync to prevent block rendering errors.
-  // Block rendering requires theme functions that aren't loaded during sync.
+  // Fetch meta before switching blogs.
+  $post->synced_meta = get_post_meta( $post_id );
+
+  // Disable Relevanssi indexing during sync.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
   switch_to_blog( 2 );
