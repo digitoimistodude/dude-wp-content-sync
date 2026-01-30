@@ -156,10 +156,8 @@ function generate_post_hash( $post, $meta = null, $terms = null, $thumbnail_url 
     $hash_data['terms'] = $terms;
   }
 
-  // Include thumbnail URL in hash if provided.
-  if ( ! empty( $thumbnail_url ) ) {
-    $hash_data['thumbnail'] = $thumbnail_url;
-  }
+  // Always include thumbnail in hash even if empty to detect removal.
+  $hash_data['thumbnail'] = $thumbnail_url;
 
   return md5( wp_json_encode( $hash_data ) );
 }
@@ -238,11 +236,9 @@ function sync_single_post( $source_post, $post_type ) {
   // Sync taxonomies.
   sync_post_taxonomies( $source_terms, $post_id );
 
-  // Sync featured image URL.
-  if ( $source_thumbnail ) {
-    update_post_meta( $post_id, '_synced_thumbnail_url', $source_thumbnail );
-  } else {
-    delete_post_meta( $post_id, '_synced_thumbnail_url' );
+  // Handle thumbnail removal. If source has no thumbnail, clear it on target.
+  if ( empty( $source_meta['_thumbnail_id'] ) ) {
+    delete_post_meta( $post_id, '_thumbnail_id' );
   }
 
   // Store the hash for future comparison.

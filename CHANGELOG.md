@@ -6,6 +6,7 @@
 - "Not synced" filter link in admin post lists
 - `_synced_to_multisite` meta on main site to track synced posts
 - Sync status column now shows "Synced", "Not synced", or "Excluded"
+- `dude_content_sync_target_blog` filter to customize auto-sync target blog
 
 ### Changed
 - Simplified image handling: removed thumbnail.php and URL-based fallback
@@ -13,6 +14,10 @@
 - Image display handled by companion mu-plugin that fetches from main site
 - Sync status column now checks actual sync state instead of assuming synced
 - Auto-sync marks source posts as synced on main site
+
+### Fixed
+- Unchecking all taxonomy terms now syncs correctly (clears terms on target)
+- Removing featured image now syncs correctly (clears thumbnail on target)
 
 ### Removed
 - `_synced_thumbnail_url` meta field (no longer used)

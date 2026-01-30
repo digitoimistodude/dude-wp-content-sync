@@ -66,7 +66,15 @@ function maybe_auto_sync_post( $post_id, $post ) {
   // Disable Relevanssi indexing during sync to prevent block rendering errors.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
-  switch_to_blog( 2 );
+  /**
+   * Filter the target blog ID for auto-sync.
+   *
+   * @param int     $blog_id Target blog ID. Default 2.
+   * @param WP_Post $post    Post being synced.
+   */
+  $target_blog_id = apply_filters( 'dude_content_sync_target_blog', 2, $post );
+
+  switch_to_blog( $target_blog_id );
   $result = sync_single_post( $post, $post->post_type );
   restore_current_blog();
 

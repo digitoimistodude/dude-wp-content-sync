@@ -26,7 +26,7 @@ function get_post_taxonomies_data( $post_id ) {
   foreach ( $taxonomies as $taxonomy ) {
     $terms = wp_get_object_terms( $post_id, $taxonomy );
 
-    if ( is_wp_error( $terms ) || empty( $terms ) ) {
+    if ( is_wp_error( $terms ) ) {
       continue;
     }
 
