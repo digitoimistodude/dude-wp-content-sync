@@ -1,5 +1,8 @@
 # Changelog
 
+## [0.3.0] - 2026-01-30
+- Admin notice on multisite on post type list screens
+
 ## [0.2.0] - 2026-01-29
 
 ### Added

@@ -46,6 +46,7 @@ function init() {
 
   // Admin.
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/admin/columns.php';
+  require_once DUDE_CONTENT_SYNC_PATH . 'inc/admin/notice.php';
 
   // Run early so it never reaches theme rendering.
   add_action( 'init', __NAMESPACE__ . '\maybe_output_sync', 20 );

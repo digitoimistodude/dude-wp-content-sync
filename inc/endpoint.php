@@ -31,7 +31,6 @@ function maybe_output_sync() {
 
   // Read the mode and normalize to lowercase.
   $mode = sanitize_key( wp_unslash( $_GET['content-sync'] ) );
-  error_log( $mode );
 
   // Check if sync is requested.
   $should_sync = isset( $_GET['sync'] ) && '1' === $_GET['sync'];
