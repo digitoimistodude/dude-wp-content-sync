@@ -61,14 +61,14 @@ function add_sync_column( $columns ) {
 
   foreach ( $columns as $key => $value ) {
     if ( 'date' === $key ) {
-      $new_columns['sync_status'] = 'Sync';
+      $new_columns['sync_status'] = 'Sync status';
     }
     $new_columns[ $key ] = $value;
   }
 
   // If date column doesn't exist, append at end.
   if ( ! isset( $new_columns['sync_status'] ) ) {
-    $new_columns['sync_status'] = 'Sync';
+    $new_columns['sync_status'] = 'Sync status';
   }
 
   return $new_columns;
@@ -85,13 +85,22 @@ function render_sync_column( $column, $post_id ) {
     return;
   }
 
-  $meta_key = get_sync_meta_key();
-  $is_excluded = get_post_meta( $post_id, $meta_key, true );
+  $exclusion_key = get_sync_meta_key();
+  $is_excluded = get_post_meta( $post_id, $exclusion_key, true );
+
+  // Check sync status - different meta keys for main site vs subsites.
+  if ( is_multisite() && get_current_blog_id() === 1 ) {
+    $is_synced = get_post_meta( $post_id, '_synced_to_multisite', true );
+  } else {
+    $is_synced = get_post_meta( $post_id, '_content_sync_hash', true );
+  }
 
   if ( $is_excluded ) {
     echo '<span style="color: #d63638;">Excluded</span>';
-  } else {
+  } elseif ( $is_synced ) {
     echo '<span style="color: #00a32a;">Synced</span>';
+  } else {
+    echo '<span style="color: #888;">Not synced</span>';
   }
 }
 
@@ -105,6 +114,7 @@ function add_sync_filter_links( $views ) {
   $post_type = get_current_screen()->post_type ?? 'post';
 
   $synced_url = add_query_arg( [ 'sync_filter' => 'synced', 'post_type' => $post_type ], admin_url( 'edit.php' ) );
+  $not_synced_url = add_query_arg( [ 'sync_filter' => 'not_synced', 'post_type' => $post_type ], admin_url( 'edit.php' ) );
   $excluded_url = add_query_arg( [ 'sync_filter' => 'excluded', 'post_type' => $post_type ], admin_url( 'edit.php' ) );
 
   $current_filter = $_GET['sync_filter'] ?? ''; // phpcs:ignore
@@ -116,6 +126,14 @@ function add_sync_filter_links( $views ) {
   </a>
   <?php
   $views['sync_synced'] = ob_get_clean();
+
+  ob_start();
+  ?>
+  <a href="<?php echo esc_url( $not_synced_url ); ?>" class="<?php echo 'not_synced' === $current_filter ? 'current' : ''; ?>">
+    <?php esc_html_e( 'Not synced', 'dude-wp-content-sync' ); ?>
+  </a>
+  <?php
+  $views['sync_not_synced'] = ob_get_clean();
 
   ob_start();
   ?>
@@ -142,27 +160,35 @@ function filter_by_sync_status( $query ) {
     return;
   }
 
-  $meta_key = get_sync_meta_key();
+  $exclusion_key = get_sync_meta_key();
+
+  // Different sync meta key for main site vs subsites.
+  if ( is_multisite() && get_current_blog_id() === 1 ) {
+    $sync_key = '_synced_to_multisite';
+  } else {
+    $sync_key = '_content_sync_hash';
+  }
 
   if ( 'excluded' === $_GET['sync_filter'] ) {
     $query->set( 'meta_query', [
       [
-        'key'     => $meta_key,
+        'key'     => $exclusion_key,
         'value'   => '1',
         'compare' => '=',
       ],
     ] );
   } elseif ( 'synced' === $_GET['sync_filter'] ) {
     $query->set( 'meta_query', [
-      'relation' => 'OR',
       [
-        'key'     => $meta_key,
-        'compare' => 'NOT EXISTS',
+        'key'     => $sync_key,
+        'compare' => 'EXISTS',
       ],
+    ] );
+  } elseif ( 'not_synced' === $_GET['sync_filter'] ) {
+    $query->set( 'meta_query', [
       [
-        'key'     => $meta_key,
-        'value'   => '0',
-        'compare' => '=',
+        'key'     => $sync_key,
+        'compare' => 'NOT EXISTS',
       ],
     ] );
   }

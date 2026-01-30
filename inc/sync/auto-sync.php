@@ -67,8 +67,13 @@ function maybe_auto_sync_post( $post_id, $post ) {
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
   switch_to_blog( 2 );
-  sync_single_post( $post, $post->post_type );
+  $result = sync_single_post( $post, $post->post_type );
   restore_current_blog();
+
+  // Mark source post as synced on main site.
+  if ( in_array( $result, [ 'created', 'updated' ], true ) ) {
+    update_post_meta( $post_id, '_synced_to_multisite', 1 );
+  }
 
   remove_filter( 'relevanssi_do_not_index', '__return_true' );
 }

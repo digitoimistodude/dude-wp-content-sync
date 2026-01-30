@@ -2,11 +2,17 @@
 
 ## [0.4.0] - 2026-01-30
 
+### Added
+- "Not synced" filter link in admin post lists
+- `_synced_to_multisite` meta on main site to track synced posts
+- Sync status column now shows "Synced", "Not synced", or "Excluded"
+
 ### Changed
 - Simplified image handling: removed thumbnail.php and URL-based fallback
 - Featured image IDs now sync directly (was storing URLs)
 - Image display handled by companion mu-plugin that fetches from main site
-- Improved sync filter query to handle both missing and false values
+- Sync status column now checks actual sync state instead of assuming synced
+- Auto-sync marks source posts as synced on main site
 
 ### Removed
 - `_synced_thumbnail_url` meta field (no longer used)

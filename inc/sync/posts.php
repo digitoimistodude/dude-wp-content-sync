@@ -70,6 +70,7 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
   $updated  = 0;
   $skipped  = 0;
   $errors   = [];
+  $synced_posts = [];
 
   foreach ( $posts as $post ) {
     $result = sync_single_post( $post, $post_type );
@@ -83,8 +84,10 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
       $skipped++;
     } elseif ( 'created' === $result ) {
       $synced++;
+      $synced_posts[] = $post;
     } elseif ( 'updated' === $result ) {
       $updated++;
+      $synced_posts[] = $post;
     } else {
       $skipped++;
     }
@@ -92,6 +95,11 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
 
   // Switch back to main site.
   restore_current_blog();
+
+  // Mark source posts as synced on main site.
+  foreach ( $synced_posts as $post ) {
+    update_post_meta( $post->ID, '_synced_to_multisite', 1 );
+  }
 
   // Re-enable Relevanssi indexing.
   remove_filter( 'relevanssi_do_not_index', '__return_true' );
