@@ -31,8 +31,6 @@ function sync_post_meta( $source_meta, $target_post_id ) {
     '_content_sync_hash',
     '_pingme',
     '_encloseme',
-    '_thumbnail_id', // Handled separately via URL sync.
-    '_synced_thumbnail_url', // Managed by thumbnail sync.
   ];
 
   foreach ( $source_meta as $key => $values ) {

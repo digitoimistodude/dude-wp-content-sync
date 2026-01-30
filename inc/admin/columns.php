@@ -148,14 +148,21 @@ function filter_by_sync_status( $query ) {
     $query->set( 'meta_query', [
       [
         'key'     => $meta_key,
-        'compare' => 'EXISTS',
+        'value'   => '1',
+        'compare' => '=',
       ],
     ] );
   } elseif ( 'synced' === $_GET['sync_filter'] ) {
     $query->set( 'meta_query', [
+      'relation' => 'OR',
       [
         'key'     => $meta_key,
         'compare' => 'NOT EXISTS',
+      ],
+      [
+        'key'     => $meta_key,
+        'value'   => '0',
+        'compare' => '=',
       ],
     ] );
   }
