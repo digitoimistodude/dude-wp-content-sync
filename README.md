@@ -23,7 +23,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Comment and ping status
 - All post meta (ACF fields, custom fields)
 - Taxonomies (categories, tags, custom taxonomies)
-- Featured image URL (stored as `_synced_thumbnail_url`)
+- Featured image ID (displayed via mu-plugin fallback)
 
 ## Usage
 
@@ -52,11 +52,11 @@ Requires `manage_options` capability. Run from the main site.
 ?content-sync=post&sync=1&blog_id=3
 ```
 
-## Thumbnail handling
+## Image handling
 
-Featured images are not copied to subsites. Instead, the main site image URL is stored in `_synced_thumbnail_url` meta.
+Images (featured images, ACF image fields) are not copied to subsites. Instead, attachment IDs are synced as-is.
 
-The plugin filters `has_post_thumbnail()` and `the_post_thumbnail()` on subsites to automatically use the synced URL when no local attachment exists. Themes using standard WordPress thumbnail functions will work without modification.
+A companion mu-plugin (`mu-plugins/multisite-lazyload.php`) overrides `native_lazyload_tag()` to automatically fetch images from the main site when the attachment doesn't exist locally. This works transparently for all images displayed via `native_lazyload_tag()`.
 
 ## Filters
 

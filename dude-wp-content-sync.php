@@ -5,7 +5,7 @@
  * Description: Syncs content from mainsite to multisite.
  * Version: 0.1.0
  * Author: Digitoimisto Dude Oy
- * Author URI: https://github.com/digitoimistodude/dude-geoip-redirect
+ * Author URI: https://github.com/digitoimistodude/dude-wp-content-sync
  * Text Domain: dude-wp-content-sync
  * Domain Path: /languages
  *
@@ -42,7 +42,6 @@ function init() {
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/post-meta.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/acf-fields.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/taxonomies.php';
-  require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/thumbnail.php';
 
   // Admin.
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/admin/columns.php';

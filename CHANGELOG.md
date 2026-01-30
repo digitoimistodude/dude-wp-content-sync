@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0] - 2026-01-30
+
+### Changed
+- Simplified image handling: removed thumbnail.php and URL-based fallback
+- Featured image IDs now sync directly (was storing URLs)
+- Image display handled by companion mu-plugin that fetches from main site
+- Improved sync filter query to handle both missing and false values
+
+### Removed
+- `_synced_thumbnail_url` meta field (no longer used)
+- `has_post_thumbnail` and `post_thumbnail_html` filters (handled by mu-plugin)
+- `inc/sync/thumbnail.php` (functionality moved to mu-plugin)
+
 ## [0.3.0] - 2026-01-30
 - Admin notice on multisite on post type list screens
 
