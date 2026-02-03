@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.5.0] - 2026-02-03
+
+### Added
+- `get_post_content_hash()` helper function for cleaner hash retrieval
+- `attach_sync_data()` helper to reduce code duplication
+- Dual-hash system: stores both source and target hashes for accurate modification detection
+- `_content_sync_source_hash` meta to track main site content state
+
+### Changed
+- Moved `is_post_locally_modified()` from columns.php to posts.php (core sync logic)
+- Admin column now shows "Modified" status instead of sync status
+- Improved hash exclusions: added prefixes for Relevanssi, Rank Math, Yoast, AIOSEOP meta
+
+### Fixed
+- ACF block content with JSON unicode escapes (e.g. `\u003c`) no longer gets corrupted during sync
+- Clear `_modified_on_multisite` flag after successful sync to main site
+
 ## [0.4.0] - 2026-01-30
 
 ### Added

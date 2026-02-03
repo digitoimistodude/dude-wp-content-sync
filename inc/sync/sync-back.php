@@ -1,10 +1,9 @@
 <?php
 /**
- * Sync exclusion status back to main site.
+ * Sync modification status back to main site.
  *
- * When a post is marked as excluded on a multisite,
- * this updates the corresponding post on the main site
- * so the exclusion status can be displayed there too.
+ * When a post is locally modified on a subsite, this updates the
+ * corresponding post on the main site so the status can be displayed there.
  *
  * @package dude-wp-content-sync
  */
@@ -17,12 +16,17 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Sync exclusion status back to main site when saved.
+ * Sync modification status back to main site when post is saved.
  */
-add_action( 'acf/save_post', __NAMESPACE__ . '\sync_exclusion_to_main_site', 20 );
-function sync_exclusion_to_main_site( $post_id ) {
-  // Only run on multisite, not on main site.
+add_action( 'save_post', __NAMESPACE__ . '\sync_modification_status_to_main_site', 20 );
+function sync_modification_status_to_main_site( $post_id ) {
+  // Only run on subsites, not on main site.
   if ( ! is_multisite() || get_current_blog_id() === 1 ) {
+    return;
+  }
+
+  // Don't run during content sync.
+  if ( defined( 'DOING_CONTENT_SYNC' ) && DOING_CONTENT_SYNC ) {
     return;
   }
 
@@ -43,7 +47,8 @@ function sync_exclusion_to_main_site( $post_id ) {
     return;
   }
 
-  $is_excluded = get_field( 'exclude_from_sync', $post_id );
+  // Check if post is locally modified.
+  $is_modified = is_post_locally_modified( $post_id );
 
   // Switch to main site and update the corresponding post.
   switch_to_blog( 1 );
@@ -52,10 +57,10 @@ function sync_exclusion_to_main_site( $post_id ) {
   $main_post = get_page_by_path( $post->post_name, OBJECT, $post->post_type );
 
   if ( $main_post ) {
-    if ( $is_excluded ) {
-      update_post_meta( $main_post->ID, '_excluded_on_multisite', true );
+    if ( $is_modified ) {
+      update_post_meta( $main_post->ID, '_modified_on_multisite', true );
     } else {
-      delete_post_meta( $main_post->ID, '_excluded_on_multisite' );
+      delete_post_meta( $main_post->ID, '_modified_on_multisite' );
     }
   }
 

@@ -51,17 +51,10 @@ function maybe_auto_sync_post( $post_id, $post ) {
     return;
   }
 
-  // Check if post is excluded from sync.
-  if ( get_post_meta( $post_id, '_excluded_on_multisite', true ) ) {
-    return;
-  }
-
   define( 'DOING_CONTENT_SYNC', true );
 
   // Attach meta, terms, and thumbnail to post object before switching blogs.
-  $post->synced_meta = get_post_meta( $post_id );
-  $post->synced_terms = get_post_taxonomies_data( $post_id );
-  $post->synced_thumbnail_url = get_the_post_thumbnail_url( $post_id, 'full' );
+  attach_sync_data( $post );
 
   // Disable Relevanssi indexing during sync to prevent block rendering errors.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
@@ -78,9 +71,10 @@ function maybe_auto_sync_post( $post_id, $post ) {
   $result = sync_single_post( $post, $post->post_type );
   restore_current_blog();
 
-  // Mark source post as synced on main site.
+  // Mark source post as synced on main site and clear modified status.
   if ( in_array( $result, [ 'created', 'updated' ], true ) ) {
     update_post_meta( $post_id, '_synced_to_multisite', 1 );
+    delete_post_meta( $post_id, '_modified_on_multisite' );
   }
 
   remove_filter( 'relevanssi_do_not_index', '__return_true' );

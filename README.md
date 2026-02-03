@@ -56,7 +56,11 @@ Requires `manage_options` capability. Run from the main site.
 
 Images (featured images, ACF image fields) are not copied to subsites. Instead, attachment IDs are synced as-is.
 
-A companion mu-plugin (`mu-plugins/multisite-lazyload.php`) overrides `native_lazyload_tag()` to automatically fetch images from the main site when the attachment doesn't exist locally. This works transparently for all images displayed via `native_lazyload_tag()`.
+A companion mu-plugin handles image fallback to the main site:
+- Overrides `native_lazyload_tag()` for theme image functions
+- Filters `wp_get_attachment_image` for core WordPress image functions
+
+Both automatically fetch images from the main site when the attachment doesn't exist locally on the subsite.
 
 ## Filters
 

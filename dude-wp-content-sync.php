@@ -40,7 +40,6 @@ function init() {
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/sync-back.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/auto-sync.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/post-meta.php';
-  require_once DUDE_CONTENT_SYNC_PATH . 'inc/acf-fields.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/taxonomies.php';
 
   // Admin.

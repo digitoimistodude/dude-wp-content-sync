@@ -34,7 +34,7 @@ function add_admin_notice_to_post_type() {
 
   <div class="notice notice-warning">
     <p>
-      <?php esc_html_e( 'This content is synced from the main site. Changes may be overwritten unless "Exclude from Sync" is enabled.', 'dude-wp-content-sync' ); ?>
+      <?php esc_html_e( 'This content is synced from the main site. Editing a post here will automatically exclude it from future syncs.', 'dude-wp-content-sync' ); ?>
     </p>
   </div>
 
