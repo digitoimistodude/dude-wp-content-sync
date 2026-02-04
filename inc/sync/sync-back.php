@@ -50,17 +50,21 @@ function sync_modification_status_to_main_site( $post_id ) {
   // Check if post is locally modified.
   $is_modified = is_post_locally_modified( $post_id );
 
+  // Get the source post ID from main site (stored during sync).
+  $source_post_id = get_post_meta( $post_id, '_sync_source_post_id', true );
+
+  if ( ! $source_post_id ) {
+    return;
+  }
+
   // Switch to main site and update the corresponding post.
   switch_to_blog( 1 );
 
-  // Find the post by slug on main site.
-  $main_post = get_page_by_path( $post->post_name, OBJECT, $post->post_type );
-
-  if ( $main_post ) {
+  if ( get_post( $source_post_id ) ) {
     if ( $is_modified ) {
-      update_post_meta( $main_post->ID, '_modified_on_multisite', true );
+      update_post_meta( $source_post_id, '_modified_on_multisite', true );
     } else {
-      delete_post_meta( $main_post->ID, '_modified_on_multisite' );
+      delete_post_meta( $source_post_id, '_modified_on_multisite' );
     }
   }
 

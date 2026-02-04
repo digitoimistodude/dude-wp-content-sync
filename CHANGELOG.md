@@ -7,6 +7,9 @@
 - Runtime translation of main site post IDs to local subsite IDs
 - Works with ACF blocks and classic ACF fields
 
+### Fixed
+- Sync-back now uses `_sync_source_post_id` instead of slug lookup (fixes nested pages and slug mismatches)
+
 ## [0.6.0] - 2026-02-04
 
 ### Added
