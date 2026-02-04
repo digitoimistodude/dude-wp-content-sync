@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1] - 2026-02-04
+
+### Added
+- ACF post_object and relationship field ID mapping on subsites
+- Runtime translation of main site post IDs to local subsite IDs
+- Works with ACF blocks and classic ACF fields
+
 ## [0.6.0] - 2026-02-04
 
 ### Added
