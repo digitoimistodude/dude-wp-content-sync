@@ -56,6 +56,13 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2 ) {
   // Block rendering requires theme functions that aren't loaded during sync.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
 
+  // Sort posts by hierarchy (parents first) for hierarchical post types.
+  if ( is_post_type_hierarchical( $post_type ) ) {
+    usort( $posts, function ( $a, $b ) {
+      return $a->post_parent - $b->post_parent;
+    } );
+  }
+
   // Fetch meta, terms, and thumbnail for each post before switching blogs.
   foreach ( $posts as $post ) {
     attach_sync_data( $post );
@@ -131,6 +138,7 @@ function generate_post_hash( $post, $meta = null, $terms = null, $thumbnail_url 
     $post->post_status,
     $post->post_name,
     $post->post_date_gmt,
+    $post->post_parent,
   ];
 
   // Include meta in hash if provided.
@@ -265,6 +273,22 @@ function sync_single_post( $source_post, $post_type ) {
   // Check if post already exists by slug.
   $existing = get_page_by_path( $source_post->post_name, OBJECT, $post_type );
 
+  // Fallback: check by source post ID mapping.
+  // Handles slug changes and nested pages.
+  if ( ! $existing ) {
+    $existing_query = new \WP_Query( [
+      'post_type'      => $post_type,
+      'post_status'    => 'any',
+      'meta_key'       => '_sync_source_post_id',
+      'meta_value'     => $source_post->ID,
+      'posts_per_page' => 1,
+    ] );
+
+    if ( ! empty( $existing_query->posts ) ) {
+      $existing = $existing_query->posts[0];
+    }
+  }
+
   // Get source meta, terms, and thumbnail.
   $source_meta = $source_post->synced_meta ?? [];
   $source_terms = $source_post->synced_terms ?? [];
@@ -295,6 +319,27 @@ function sync_single_post( $source_post, $post_type ) {
     }
   }
 
+  // Map the parent post ID from the source site to the target
+  // site so child pages maintain their hierarcy.
+  $target_parent_id = 0;
+  $source_parent_id = $source_post->post_parent;
+
+  // The post has a parent, find the target site corresponding post
+  if ( $source_parent_id > 0 ) {
+    $parent_query = new \WP_Query( [
+      'post_type'      => $post_type,
+      'post_status'    => 'any',
+      'meta_key'       => '_sync_source_post_id',
+      'meta_value'     => $source_parent_id,
+      'posts_per_page' => 1,
+      'fields'         => 'ids',
+    ] );
+
+    if ( ! empty( $parent_query->posts ) ) {
+      $target_parent_id = $parent_query->posts[0];
+    }
+  }
+
   // wp_insert_post/wp_update_post run wp_unslash() on data, which strips
   // backslashes from JSON unicode escapes in ACF block content (e.g. \u003c becomes u003c).
   // Use wp_slash() to preserve them.
@@ -307,6 +352,7 @@ function sync_single_post( $source_post, $post_type ) {
     'post_name'      => $source_post->post_name,
     'post_date'      => $source_post->post_date,
     'post_date_gmt'  => $source_post->post_date_gmt,
+    'post_parent'    => $target_parent_id,
     'comment_status' => $source_post->comment_status,
     'ping_status'    => $source_post->ping_status,
   ];
@@ -341,6 +387,50 @@ function sync_single_post( $source_post, $post_type ) {
   // Handle thumbnail removal. If source has no thumbnail, clear it on target.
   if ( empty( $source_meta['_thumbnail_id'] ) ) {
     delete_post_meta( $post_id, '_thumbnail_id' );
+  }
+
+  // Store source post ID. Used to find existing posts and map relationships.
+  update_post_meta( $post_id, '_sync_source_post_id', $source_post->ID );
+
+  // Handle "orphaned" children: posts synced before their parent exists.
+  if ( $source_parent_id > 0 && 0 === $target_parent_id ) {
+    // Post needs a parent, but parent doesn't exist on target yet.
+    // Store source parent ID as temporary "waiting for parent" marker.
+    // Will be resolved when parent gets synced (see orphaned children query below).
+    update_post_meta( $post_id, '_sync_source_parent_id', $source_parent_id );
+  } else {
+    // Parent found or post has no parent, clear the old orphan marker.
+    delete_post_meta( $post_id, '_sync_source_parent_id' );
+  }
+
+  // Update any orphaned children that were waiting for this post as their parent.
+  // Edge case: If children synced before their parent, they have a temporary
+  // _sync_source_parent_id marker. Now that parent exists, link them properly.
+  $orphaned_children = new \WP_Query( [
+    'post_type'      => $post_type,
+    'post_status'    => 'any',
+    'meta_key'       => '_sync_source_parent_id',
+    'meta_value'     => $source_post->ID,
+    'posts_per_page' => -1,
+    'fields'         => 'ids',
+  ] );
+
+  if ( ! empty( $orphaned_children->posts ) ) {
+    foreach ( $orphaned_children->posts as $child_id ) {
+      // Set the correct parent now that it exists.
+      wp_update_post( [
+        'ID'          => $child_id,
+        'post_parent' => $post_id,
+      ] );
+
+      // Clear the "waiting for parent" marker.
+      delete_post_meta( $child_id, '_sync_source_parent_id' );
+
+      // Regenerate child's hash since post_parent changed.
+      // This prevents the child from being flagged as "locally modified".
+      $child_hash = get_post_content_hash( $child_id );
+      update_post_meta( $child_id, '_content_sync_hash', $child_hash );
+    }
   }
 
   // Store source hash (to detect if main site content changes).

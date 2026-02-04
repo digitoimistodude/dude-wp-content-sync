@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0] - 2026-02-04
+
+### Added
+- Page hierarchy syncing: parent-child relationships now maintained across sites
+- `_sync_source_post_id` meta field for permanent source-to-target post ID mapping
+- Hierarchical post sorting (parents synced before children) for hierarchical post types
+- Parent ID mapping system to resolve source parent IDs to target parent IDs
+- Orphaned children resolution: children synced before parents are linked automatically
+- `_sync_source_parent_id` temporary marker for posts waiting for parent to be synced
+- Fallback post lookup by `_sync_source_post_id` (handles slug changes and nested pages)
+- `post_parent` field now included in sync data and content hash
+
 ## [0.5.0] - 2026-02-03
 
 ### Added
