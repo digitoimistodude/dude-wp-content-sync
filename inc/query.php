@@ -67,8 +67,8 @@ function get_syncable_post_types() {
     'public' => true,
   ], 'names' );
 
-  // Remove attachment type if it somehow got included.
-  $post_types = array_diff( $post_types, [ 'attachment' ] );
+  // Remove post types that should not be synced.
+  $post_types = array_diff( $post_types, [ 'attachment', 'rank_math_locations' ] );
 
   // Filter to allow customization.
   return apply_filters( 'dude_content_sync_post_types', $post_types );

@@ -10,6 +10,7 @@
 
 ### Changed
 - Clarify admin notice text for synced posts on subsites
+- Exclude `rank_math_locations` post type from sync
 
 ### Fixed
 - Sync-back now uses `_sync_source_post_id` instead of slug lookup (fixes nested pages and slug mismatches)
