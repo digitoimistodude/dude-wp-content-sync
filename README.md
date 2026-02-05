@@ -13,7 +13,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Manual batch sync via URL endpoints
 - Syncs post content, meta, taxonomies, and featured images
 - Page hierarchy (parent-child) preserved for hierarchical post types
-- ACF post_object and relationship fields mapped to local post IDs on subsites
+- ACF post_object, relationship, and taxonomy fields mapped to local IDs on subsites
 - Content hash comparison to skip unchanged posts
 - Exclusion mechanism for posts on subsites
 - Admin column showing sync status

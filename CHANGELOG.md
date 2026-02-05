@@ -4,6 +4,7 @@
 
 ### Added
 - ACF post_object and relationship field ID mapping on subsites
+- ACF taxonomy field term ID mapping on subsites (slug-based lookup)
 - Runtime translation of main site post IDs to local subsite IDs
 - Works with ACF blocks and classic ACF fields
 
