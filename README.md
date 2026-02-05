@@ -15,7 +15,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Page hierarchy (parent-child) preserved for hierarchical post types
 - ACF post_object, relationship, and taxonomy fields mapped to local IDs on subsites
 - Content hash comparison to skip unchanged posts
-- Exclusion mechanism for posts on subsites
+- Locally edited posts on subsites are automatically excluded from future syncs
 - Admin column showing sync status
 
 ## Synced data
@@ -34,8 +34,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 
 Posts saved on the main site automatically sync to blog 2. The sync respects:
 
-- Posts excluded via "Exclude from Sync" ACF field on subsite
-- Posts excluded via `_excluded_on_multisite` meta on main site
+- Posts locally modified on the subsite (detected via content hash comparison)
 
 ### Manual sync endpoints
 
@@ -81,6 +80,6 @@ add_filter( 'dude_content_sync_post_types', function( $post_types ) {
 
 ## Excluding posts from sync
 
-On subsites, an "Exclude from Sync" ACF field appears on all syncable post types. When enabled, the post will not be overwritten by future syncs.
+Editing a synced post on a subsite automatically excludes it from future syncs. The plugin detects local modifications via content hash comparison and skips those posts during sync.
 
-The exclusion status syncs back to the main site via `_excluded_on_multisite` meta.
+To restore syncing, delete the post on the subsite and resave it on the main site.
