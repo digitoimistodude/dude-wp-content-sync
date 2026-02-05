@@ -1,12 +1,15 @@
 # Changelog
 
-## [0.6.1] - 2026-02-04
+## [1.0.0] - 2026-02-05
 
 ### Added
 - ACF post_object and relationship field ID mapping on subsites
 - ACF taxonomy field term ID mapping on subsites (slug-based lookup)
 - Runtime translation of main site post IDs to local subsite IDs
 - Works with ACF blocks and classic ACF fields
+
+### Changed
+- Clarify admin notice text for synced posts on subsites
 
 ### Fixed
 - Sync-back now uses `_sync_source_post_id` instead of slug lookup (fixes nested pages and slug mismatches)
