@@ -2,6 +2,8 @@
 
 Syncs content from the main site to subsites in a WordPress multisite network.
 
+[More comprehensive documentation on GitBook](https://app.gitbook.com/o/PedExJWZmbCiZe4gDwKC/s/VVikkYgIZ9miBzwYDCYh/~/edit/~/changes/1517/how-tos/install-and-setup-dude-wp-content-sync-plugin)
+
 ## Requirements
 
 - WordPress Multisite
