@@ -12,7 +12,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 ## Features
 
 - Automatic sync when posts are saved on main site
-- Manual batch sync via URL endpoints
+- Manual batch sync via WP-CLI
 - Syncs post content, meta, taxonomies, and featured images
 - Page hierarchy (parent-child) preserved for hierarchical post types
 - ACF post_object, relationship, and taxonomy fields mapped to local IDs on subsites
@@ -38,22 +38,23 @@ Posts saved on the main site automatically sync to blog 2. The sync respects:
 
 - Posts locally modified on the subsite (detected via content hash comparison)
 
-### Manual sync endpoints
+### Manual sync via WP-CLI
 
-Requires `manage_options` capability. Run from the main site.
+WP-CLI avoids HTTP timeout issues when syncing large amounts of content.
 
-```
-# List syncable post types
-?content-sync=list
+```bash
+# List syncable post types with post counts
+wp content-sync list-types
 
-# View posts of a type
-?content-sync=post
+# Sync all post types to blog 2 (default)
+wp content-sync run
 
-# Sync all posts of a type to blog 2
-?content-sync=post&sync=1
+# Sync a specific post type
+wp content-sync run --post_type=page
 
 # Sync to a specific blog
-?content-sync=post&sync=1&blog_id=3
+wp content-sync run --blog_id=3
+wp content-sync run --post_type=post --blog_id=3
 ```
 
 ## Image handling

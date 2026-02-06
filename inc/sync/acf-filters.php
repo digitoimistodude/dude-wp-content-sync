@@ -135,27 +135,19 @@ function get_local_term_id( $source_term_id, $taxonomy ) {
     return null;
   }
 
-  // Check if this ID already matches a valid local term.
-  $local_term = get_term( $source_term_id, $taxonomy );
-  if ( $local_term && ! is_wp_error( $local_term ) ) {
-    // Get the source term slug to verify it's the same term.
-    switch_to_blog( 1 );
-    $source_term = get_term( $source_term_id, $taxonomy );
-    restore_current_blog();
-
-    // If slugs match, the ID is already correct.
-    if ( $source_term && ! is_wp_error( $source_term ) && $local_term->slug === $source_term->slug ) {
-      return (int) $source_term_id;
-    }
-  }
-
-  // Look up the source term slug from blog 1.
+  // Get source term slug from blog 1.
   switch_to_blog( 1 );
   $source_term = get_term( $source_term_id, $taxonomy );
   restore_current_blog();
 
   if ( ! $source_term || is_wp_error( $source_term ) ) {
     return null;
+  }
+
+  // Check if local term with same ID has matching slug.
+  $local_term = get_term( $source_term_id, $taxonomy );
+  if ( $local_term && ! is_wp_error( $local_term ) && $local_term->slug === $source_term->slug ) {
+    return (int) $source_term_id;
   }
 
   // Find local term by slug.

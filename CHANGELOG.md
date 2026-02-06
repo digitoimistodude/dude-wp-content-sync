@@ -1,8 +1,27 @@
 # Changelog
 
+## [1.1.0] - 2026-02-06
+
+### Added
+- WP-CLI progress output shows each post as it syncs
+
+### Changed
+- Refactored sync code into smaller modules (hash.php, single-post.php)
+- Improved hierarchical post sorting to properly sync parents before children
+- Optimized ACF term ID mapping to use single blog switch instead of two
+- Updated admin notice text for clarity
+
+### Fixed
+- Parent term lookup no longer crashes if parent term was deleted
+- Hierarchical post sorting now correctly orders by parent-child relationship, not by ID
+
+### Removed
+- URL-based sync endpoints (`?content-sync=...`) replaced by WP-CLI commands
+
 ## [1.0.0] - 2026-02-05
 
 ### Added
+- WP-CLI command `wp content-sync` for batch syncing without timeout issues
 - ACF post_object and relationship field ID mapping on subsites
 - ACF taxonomy field term ID mapping on subsites (slug-based lookup)
 - Runtime translation of main site post IDs to local subsite IDs

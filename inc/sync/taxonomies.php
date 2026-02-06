@@ -33,10 +33,19 @@ function get_post_taxonomies_data( $post_id ) {
     $terms_data[ $taxonomy ] = [];
 
     foreach ( $terms as $term ) {
+      // get_term() can return null or WP_Error if parent was deleted.
+      $parent_slug = null;
+      if ( $term->parent ) {
+        $parent_term = get_term( $term->parent, $taxonomy );
+        if ( $parent_term && ! is_wp_error( $parent_term ) ) {
+          $parent_slug = $parent_term->slug;
+        }
+      }
+
       $terms_data[ $taxonomy ][] = [
         'name'   => $term->name,
         'slug'   => $term->slug,
-        'parent' => $term->parent ? get_term( $term->parent, $taxonomy )->slug : null,
+        'parent' => $parent_slug,
       ];
     }
   }
