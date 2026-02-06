@@ -23,6 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 function generate_post_hash( $post, $meta = null, $terms = null, $thumbnail_url = null ) {
   $hash_data = [
+    $post->post_author,
     $post->post_title,
     $post->post_content,
     $post->post_excerpt,

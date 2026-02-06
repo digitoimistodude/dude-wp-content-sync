@@ -108,6 +108,7 @@ function sync_single_post( $source_post, $post_type ) {
   // backslashes from JSON unicode escapes in ACF block content (e.g. \u003c becomes u003c).
   // Use wp_slash() to preserve them.
   $post_data = [
+    'post_author'    => $source_post->post_author,
     'post_title'     => $source_post->post_title,
     'post_content'   => wp_slash( $source_post->post_content ),
     'post_excerpt'   => $source_post->post_excerpt,

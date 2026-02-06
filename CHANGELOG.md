@@ -12,6 +12,7 @@
 - Updated admin notice text for clarity
 
 ### Fixed
+- Post author is now synced to subsites
 - Parent term lookup no longer crashes if parent term was deleted
 - Hierarchical post sorting now correctly orders by parent-child relationship, not by ID
 
