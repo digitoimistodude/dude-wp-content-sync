@@ -15,6 +15,7 @@
 - Post author is now synced to subsites
 - Parent term lookup no longer crashes if parent term was deleted
 - Hierarchical post sorting now correctly orders by parent-child relationship, not by ID
+- Block rendering errors during WP-CLI sync (Rank Math and other plugins calling `the_content`)
 
 ### Removed
 - URL-based sync endpoints (`?content-sync=...`) replaced by WP-CLI commands

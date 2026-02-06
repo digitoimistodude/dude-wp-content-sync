@@ -53,9 +53,14 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2, $progress
     ];
   }
 
-  // Disable Relevanssi indexing during sync to prevent block rendering errors.
-  // Block rendering requires theme functions that aren't loaded during sync.
+  // Disable Relevanssi indexing during sync.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
+
+  // Prevent block rendering during sync. Some plugins (e.g. Rank Math) call
+  // apply_filters('the_content') which triggers do_blocks(). In WP-CLI context,
+  // theme functions that ACF blocks depend on aren't fully loaded, causing fatal errors.
+  // We only need to copy the raw block markup, not render it.
+  add_filter( 'pre_render_block', '__return_empty_string' );
 
   // Sort posts by hierarchy (parents first) for hierarchical post types.
   // Posts with no parent (post_parent = 0) come first, then children.
@@ -133,8 +138,9 @@ function sync_post_type_to_multisite( $post_type, $target_blog_id = 2, $progress
     delete_post_meta( $post->ID, '_modified_on_multisite' );
   }
 
-  // Re-enable Relevanssi indexing.
+  // Re-enable Relevanssi indexing and block rendering.
   remove_filter( 'relevanssi_do_not_index', '__return_true' );
+  remove_filter( 'pre_render_block', '__return_empty_string' );
 
   return [
     'success'   => true,

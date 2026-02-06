@@ -56,8 +56,14 @@ function maybe_auto_sync_post( $post_id, $post ) {
   // Attach meta, terms, and thumbnail to post object before switching blogs.
   attach_sync_data( $post );
 
-  // Disable Relevanssi indexing during sync to prevent block rendering errors.
+  // Disable Relevanssi indexing during sync.
   add_filter( 'relevanssi_do_not_index', '__return_true' );
+
+  // Prevent block rendering during sync. Some plugins (e.g. Rank Math) call
+  // apply_filters('the_content') which triggers do_blocks(). This can cause
+  // errors if block dependencies aren't available. We only need to copy the
+  // raw block markup, not render it.
+  add_filter( 'pre_render_block', '__return_empty_string' );
 
   /**
    * Filter the target blog ID for auto-sync.
@@ -78,4 +84,5 @@ function maybe_auto_sync_post( $post_id, $post ) {
   }
 
   remove_filter( 'relevanssi_do_not_index', '__return_true' );
+  remove_filter( 'pre_render_block', '__return_empty_string' );
 }
