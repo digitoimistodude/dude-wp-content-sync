@@ -65,10 +65,11 @@ function generate_post_hash( $post, $meta = null, $terms = null, $thumbnail_url 
         continue;
       }
 
-      // Skip prefix matches.
+      // Skip prefix matches, but keep rank_math_primary_* keys
+      // since primary term changes should trigger a re-sync.
       $skip = false;
       foreach ( $exclude_prefixes as $prefix ) {
-        if ( str_starts_with( $key, $prefix ) ) {
+        if ( str_starts_with( $key, $prefix ) && ! str_starts_with( $key, 'rank_math_primary_' ) ) {
           $skip = true;
           break;
         }

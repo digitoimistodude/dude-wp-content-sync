@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.2.0] - 2026-02-09
+
+### Added
+- Rank Math primary term ID remapping to target site terms during sync
+- `rank_math_primary_*` meta keys included in content hash (primary term changes trigger re-sync)
+- `wp content-sync rehash` WP-CLI command to re-baseline hashes after hash algorithm changes
+  - Skips genuinely modified posts (identified by `_modified_on_multisite`) to preserve sync protection
+
 ## [1.1.0] - 2026-02-06
 
 ### Added

@@ -16,8 +16,10 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Syncs post content, meta, taxonomies, and featured images
 - Page hierarchy (parent-child) preserved for hierarchical post types
 - ACF post_object, relationship, and taxonomy fields mapped to local IDs on subsites
+- Rank Math primary term IDs remapped to target site terms
 - Content hash comparison to skip unchanged posts
 - Locally edited posts on subsites are automatically excluded from future syncs
+- Re-baseline hashes via WP-CLI after hash algorithm changes
 - Admin column showing sync status
 
 ## Synced data
@@ -55,6 +57,11 @@ wp content-sync run --post_type=page
 # Sync to a specific blog
 wp content-sync run --blog_id=3
 wp content-sync run --post_type=post --blog_id=3
+
+# Re-baseline hashes after hash algorithm changes
+# Skips genuinely modified posts to preserve sync protection
+wp content-sync rehash
+wp content-sync rehash --blog_id=3
 ```
 
 ## Image handling
@@ -85,4 +92,6 @@ add_filter( 'dude_content_sync_post_types', function( $post_types ) {
 
 Editing a synced post on a subsite automatically excludes it from future syncs. The plugin detects local modifications via content hash comparison and skips those posts during sync.
 
-To restore syncing, delete the post on the subsite and resave it on the main site.
+To restore syncing for a single post, delete it on the subsite and resave (or batch sync) from the main site. The post gets created fresh with new matching hashes.
+
+If all posts show as modified after a hash algorithm change, run `wp content-sync rehash` to re-baseline. This recalculates hashes for all posts while skipping genuinely modified posts (identified by `_modified_on_multisite` on the source).

@@ -24,6 +24,7 @@ function attach_sync_data( $post ) {
   $post->synced_meta = get_post_meta( $post->ID );
   $post->synced_terms = get_post_taxonomies_data( $post->ID );
   $post->synced_thumbnail_url = get_the_post_thumbnail_url( $post->ID, 'full' );
+  $post->synced_primary_term_slugs = get_rank_math_primary_term_slugs( $post->synced_meta );
 }
 
 /**
@@ -148,6 +149,10 @@ function sync_single_post( $source_post, $post_type ) {
 
   // Sync taxonomies.
   sync_post_taxonomies( $source_terms, $post_id );
+
+  // Remap Rank Math primary terms to target site term IDs.
+  $source_primary_terms = $source_post->synced_primary_term_slugs ?? [];
+  remap_rank_math_primary_terms( $source_primary_terms, $post_id );
 
   // Handle thumbnail removal. If source has no thumbnail, clear it on target.
   if ( empty( $source_meta['_thumbnail_id'] ) ) {
