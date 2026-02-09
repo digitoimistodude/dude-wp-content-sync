@@ -8,6 +8,10 @@
 - `wp content-sync rehash` WP-CLI command to re-baseline hashes after hash algorithm changes
   - Skips genuinely modified posts (identified by `_modified_on_multisite`) to preserve sync protection
 
+### Fixed
+- Children re-link to parent when parent page is deleted on subsite and re-synced from main site
+- `_sync_source_parent_id` now stored persistently on child posts (was temporary orphan-only marker)
+
 ## [1.1.0] - 2026-02-06
 
 ### Added

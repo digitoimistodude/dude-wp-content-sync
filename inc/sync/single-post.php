@@ -162,20 +162,16 @@ function sync_single_post( $source_post, $post_type ) {
   // Store source post ID. Used to find existing posts and map relationships.
   update_post_meta( $post_id, '_sync_source_post_id', $source_post->ID );
 
-  // Handle "orphaned" children: posts synced before their parent exists.
-  if ( $source_parent_id > 0 && 0 === $target_parent_id ) {
-    // Post needs a parent, but parent doesn't exist on target yet.
-    // Store source parent ID as temporary "waiting for parent" marker.
-    // Will be resolved when parent gets synced (see orphaned children query below).
+  // Store source parent ID persistently on child posts.
+  // Used to re-link children when a parent is deleted and re-created on the subsite.
+  if ( $source_parent_id > 0 ) {
     update_post_meta( $post_id, '_sync_source_parent_id', $source_parent_id );
   } else {
-    // Parent found or post has no parent, clear the old orphan marker.
     delete_post_meta( $post_id, '_sync_source_parent_id' );
   }
 
-  // Update any orphaned children that were waiting for this post as their parent.
-  // Edge case: If children synced before their parent, they have a temporary
-  // _sync_source_parent_id marker. Now that parent exists, link them properly.
+  // Re-link children whose parent was deleted and re-created, or
+  // children that were synced before their parent existed.
   $orphaned_children = new \WP_Query( [
     'post_type'      => $post_type,
     'post_status'    => 'any',
@@ -192,9 +188,6 @@ function sync_single_post( $source_post, $post_type ) {
         'ID'          => $child_id,
         'post_parent' => $post_id,
       ] );
-
-      // Clear the "waiting for parent" marker.
-      delete_post_meta( $child_id, '_sync_source_parent_id' );
 
       // Regenerate child's hash since post_parent changed.
       // This prevents the child from being flagged as "locally modified".
