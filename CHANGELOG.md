@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.3.0] - 2026-02-12
+
+### Added
+- Hreflang tags (`x-default`, `en`, `en-us`) for synced posts to signal regional variants to Google
+- Outputs on both main site and subsite singular pages when a sync relationship exists
+
 ## [1.2.0] - 2026-02-09
 
 ### Added

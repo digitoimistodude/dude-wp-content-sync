@@ -20,6 +20,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Content hash comparison to skip unchanged posts
 - Locally edited posts on subsites are automatically excluded from future syncs
 - Re-baseline hashes via WP-CLI after hash algorithm changes
+- Hreflang tags for synced posts (x-default, en, en-us) to prevent duplicate content issues
 - Admin column showing sync status
 
 ## Synced data
