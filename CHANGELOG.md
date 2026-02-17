@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0] - 2026-02-17
+
+### Fixed
+- ACF block image IDs no longer get wiped when saving posts on subsites
+  - The block editor blanks out image fields it can't resolve locally - this intercepts the save and restores the original IDs
+  - Note: images cannot be removed via the editor on subsites - edit on the main site and re-sync instead
+
 ## [1.3.0] - 2026-02-12
 
 ### Added

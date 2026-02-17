@@ -75,6 +75,12 @@ A companion mu-plugin handles image fallback to the main site:
 
 Both automatically fetch images from the main site when the attachment doesn't exist locally on the subsite.
 
+### Block image preservation
+
+When editing a post on a subsite, the block editor can't find blog 1 attachments locally and blanks out image fields on save. The plugin intercepts saves and restores any image IDs that were wiped, so the mu-plugin fallback continues to work.
+
+Note: this means images cannot be removed via the editor on subsites. To remove an image, edit the post on the main site and re-sync.
+
 ## Filters
 
 ### `dude_content_sync_post_types`
