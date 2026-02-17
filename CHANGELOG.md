@@ -2,6 +2,11 @@
 
 ## [1.4.0] - 2026-02-17
 
+### Added
+- `wp content-sync fix-images` WP-CLI command to bulk-restore image IDs wiped from block data on subsites
+  - Compares subsite blocks with blog 1 source and fills in blanked image fields
+  - Supports `--dry-run` and `--blog_id` options
+
 ### Fixed
 - ACF block image IDs no longer get wiped when saving posts on subsites
   - The block editor blanks out image fields it can't resolve locally - this intercepts the save and restores the original IDs

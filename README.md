@@ -63,6 +63,11 @@ wp content-sync run --post_type=post --blog_id=3
 # Skips genuinely modified posts to preserve sync protection
 wp content-sync rehash
 wp content-sync rehash --blog_id=3
+
+# Bulk-restore image IDs wiped from block data on subsites
+wp content-sync fix-images --dry-run
+wp content-sync fix-images
+wp content-sync fix-images --blog_id=3
 ```
 
 ## Image handling
