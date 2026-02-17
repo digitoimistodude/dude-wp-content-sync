@@ -251,6 +251,224 @@ function cli_rehash( $args, $assoc_args ) {
   ) );
 }
 
+/**
+ * Restore image IDs that were wiped from block data on a subsite.
+ *
+ * For each synced post on the subsite, compares block data with the
+ * source post on blog 1. Where the subsite has "" and blog 1 has
+ * a valid image ID, restores it. Keeps all local text changes intact.
+ *
+ * ## OPTIONS
+ *
+ * [--blog_id=<id>]
+ * : Target blog ID. Default 2.
+ * ---
+ * default: 2
+ * ---
+ *
+ * [--dry-run]
+ * : Show what would be fixed without making changes.
+ *
+ * ## EXAMPLES
+ *
+ * wp content-sync fix-images --dry-run
+ * wp content-sync fix-images
+ * wp content-sync fix-images --blog_id=3
+ */
+function cli_fix_images( $args, $assoc_args ) {
+  $target_blog = (int) ( $assoc_args['blog_id'] ?? 2 );
+  $dry_run = isset( $assoc_args['dry-run'] );
+
+  if ( ! is_multisite() ) {
+    \WP_CLI::error( 'Multisite is not enabled.' );
+  }
+
+  if ( get_current_blog_id() !== 1 ) {
+    \WP_CLI::error( 'This command must be run from the main site (blog 1).' );
+  }
+
+  if ( ! get_blog_details( $target_blog ) ) {
+    \WP_CLI::error( sprintf( 'Blog ID %d does not exist.', $target_blog ) );
+  }
+
+  $syncable = get_syncable_post_types();
+
+  if ( empty( $syncable ) ) {
+    \WP_CLI::warning( 'No syncable post types found.' );
+    return;
+  }
+
+  if ( $dry_run ) {
+    \WP_CLI::log( '(Dry run — no changes will be made)' );
+  }
+
+  // Collect source post content from blog 1 before switching.
+  \WP_CLI::log( 'Reading source posts from blog 1...' );
+  $source_posts = [];
+
+  foreach ( $syncable as $post_type ) {
+    $posts = query_post_type( $post_type );
+    foreach ( $posts as $post ) {
+      $source_posts[ $post->ID ] = $post->post_content;
+    }
+  }
+
+  // Switch to the target blog and find all synced posts.
+  switch_to_blog( $target_blog );
+
+  $synced_posts = new \WP_Query( [
+    'post_type'      => array_values( $syncable ),
+    'post_status'    => 'any',
+    'meta_key'       => '_sync_source_post_id',
+    'posts_per_page' => -1,
+  ] );
+
+  if ( empty( $synced_posts->posts ) ) {
+    restore_current_blog();
+    \WP_CLI::warning( 'No synced posts found on target blog.' );
+    return;
+  }
+
+  $total = count( $synced_posts->posts );
+  $fixed = 0;
+  $skipped = 0;
+
+  \WP_CLI::log( sprintf( 'Checking %d posts on blog %d...', $total, $target_blog ) );
+
+  foreach ( $synced_posts->posts as $i => $target_post ) {
+    $source_id = (int) get_post_meta( $target_post->ID, '_sync_source_post_id', true );
+
+    if ( ! $source_id || ! isset( $source_posts[ $source_id ] ) ) {
+      $skipped++;
+      continue;
+    }
+
+    $source_content = $source_posts[ $source_id ];
+    $target_content = $target_post->post_content;
+
+    $patched_content = patch_image_ids_from_source( $source_content, $target_content );
+
+    if ( $patched_content === $target_content ) {
+      \WP_CLI::log( sprintf( '  [%d/%d] %s - ok', $i + 1, $total, $target_post->post_title ) );
+      continue;
+    }
+
+    if ( $dry_run ) {
+      \WP_CLI::log( sprintf( '  [%d/%d] %s - would fix', $i + 1, $total, $target_post->post_title ) );
+      $fixed++;
+      continue;
+    }
+
+    // Update directly to avoid triggering the preserve_block_image_ids filter.
+    global $wpdb;
+    $wpdb->update(
+      $wpdb->posts,
+      [ 'post_content' => $patched_content ],
+      [ 'ID' => $target_post->ID ]
+    );
+    clean_post_cache( $target_post->ID );
+
+    \WP_CLI::log( sprintf( '  [%d/%d] %s - fixed', $i + 1, $total, $target_post->post_title ) );
+    $fixed++;
+  }
+
+  restore_current_blog();
+
+  $verb = $dry_run ? 'would fix' : 'fixed';
+  \WP_CLI::success( sprintf( 'Done. %d posts %s, %d skipped, %d total.', $fixed, $verb, $skipped, $total ) );
+}
+
+/**
+ * Patch image IDs from blog 1 source blocks into subsite target blocks.
+ *
+ * Similar to restore_wiped_image_ids() but compares across sites
+ * instead of old vs new on the same site. Only matches by block type
+ * and position since block IDs always differ between sites.
+ *
+ * @param string $source_content Blog 1 post content (has image IDs).
+ * @param string $target_content Subsite post content (may have empty image IDs).
+ * @return string Target content with image IDs restored.
+ */
+function patch_image_ids_from_source( $source_content, $target_content ) {
+  $source_blocks = parse_blocks( $source_content );
+  $target_blocks = parse_blocks( $target_content );
+
+  // Group source blocks by type for positional matching.
+  $source_blocks_by_name = [];
+  foreach ( $source_blocks as $block ) {
+    $name = $block['blockName'] ?? '';
+    if ( $name ) {
+      $source_blocks_by_name[ $name ][] = $block;
+    }
+  }
+
+  $name_counters = [];
+  $modified = false;
+
+  foreach ( $target_blocks as $block_index => $target_block ) {
+    $block_name = $target_block['blockName'] ?? '';
+    if ( empty( $block_name ) ) {
+      continue;
+    }
+
+    // Match by block type and position.
+    if ( ! isset( $source_blocks_by_name[ $block_name ] ) ) {
+      continue;
+    }
+
+    $index = $name_counters[ $block_name ] ?? 0;
+    $name_counters[ $block_name ] = $index + 1;
+
+    if ( ! isset( $source_blocks_by_name[ $block_name ][ $index ] ) ) {
+      continue;
+    }
+
+    $source_block = $source_blocks_by_name[ $block_name ][ $index ];
+    $source_data = $source_block['attrs']['data'] ?? [];
+
+    if ( empty( $source_data ) || ! isset( $target_block['attrs']['data'] ) ) {
+      continue;
+    }
+
+    foreach ( $source_data as $key => $source_value ) {
+      if ( str_starts_with( $key, '_' ) ) {
+        continue;
+      }
+
+      if ( empty( $source_value ) || ! is_numeric( $source_value ) ) {
+        continue;
+      }
+
+      // Check if the target has this field blanked out.
+      $target_value = $target_block['attrs']['data'][ $key ] ?? '';
+      if ( '' !== $target_value && null !== $target_value ) {
+        continue;
+      }
+
+      // Verify it's an image field.
+      $field_key = $source_data[ "_{$key}" ] ?? $target_block['attrs']['data'][ "_{$key}" ] ?? '';
+      if ( ! $field_key ) {
+        continue;
+      }
+
+      $field = acf_get_field( $field_key );
+      if ( ! $field || 'image' !== $field['type'] ) {
+        continue;
+      }
+
+      $target_blocks[ $block_index ]['attrs']['data'][ $key ] = (int) $source_value;
+      $modified = true;
+    }
+  }
+
+  if ( $modified ) {
+    return serialize_blocks( $target_blocks );
+  }
+
+  return $target_content;
+}
+
 \WP_CLI::add_command( 'content-sync list-types', __NAMESPACE__ . '\cli_list_types' );
 \WP_CLI::add_command( 'content-sync run', __NAMESPACE__ . '\cli_run' );
 \WP_CLI::add_command( 'content-sync rehash', __NAMESPACE__ . '\cli_rehash' );
+\WP_CLI::add_command( 'content-sync fix-images', __NAMESPACE__ . '\cli_fix_images' );
