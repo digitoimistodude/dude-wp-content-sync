@@ -184,171 +184,171 @@ function get_local_term_id( $source_term_id, $taxonomy ) {
  * @param array $postarr Raw post data including the ID.
  * @return array Post data with image IDs preserved.
  */
-function preserve_block_image_ids( $data, $postarr ) {
-  if ( ! is_multisite() || get_current_blog_id() === 1 ) {
-    return $data;
-  }
+// function preserve_block_image_ids( $data, $postarr ) {
+//   if ( ! is_multisite() || get_current_blog_id() === 1 ) {
+//     return $data;
+//   }
 
-  // Only process updates, not new posts.
-  if ( empty( $postarr['ID'] ) ) {
-    return $data;
-  }
+//   // Only process updates, not new posts.
+//   if ( empty( $postarr['ID'] ) ) {
+//     return $data;
+//   }
 
-  // Skip during content sync to avoid interfering with sync operations.
-  if ( defined( 'DOING_CONTENT_SYNC' ) && DOING_CONTENT_SYNC ) {
-    return $data;
-  }
+//   // Skip during content sync to avoid interfering with sync operations.
+//   if ( defined( 'DOING_CONTENT_SYNC' ) && DOING_CONTENT_SYNC ) {
+//     return $data;
+//   }
 
-  $existing_post = get_post( $postarr['ID'] );
-  if ( ! $existing_post ) {
-    return $data;
-  }
+//   $existing_post = get_post( $postarr['ID'] );
+//   if ( ! $existing_post ) {
+//     return $data;
+//   }
 
-  // wp_insert_post_data receives slashed data, unslash for parsing
-  $new_content = wp_unslash( $data['post_content'] );
-  $old_content = $existing_post->post_content;
+//   // wp_insert_post_data receives slashed data, unslash for parsing
+//   $new_content = wp_unslash( $data['post_content'] );
+//   $old_content = $existing_post->post_content;
 
-  $restored_content = restore_wiped_image_ids( $old_content, $new_content );
+//   $restored_content = restore_wiped_image_ids( $old_content, $new_content );
 
-  // If content was changed.
-  if ( $restored_content !== $new_content ) {
-    // Re-slash to match the expected format.
-    $data['post_content'] = wp_slash( $restored_content );
-  }
+//   // If content was changed.
+//   if ( $restored_content !== $new_content ) {
+//     // Re-slash to match the expected format.
+//     $data['post_content'] = wp_slash( $restored_content );
+//   }
 
-  return $data;
-}
+//   return $data;
+// }
 
-/**
- * Go through each block, find image fields that were blanked out,
- * and put the old IDs back if they're valid blog 1 attachments.
- *
- * Blocks are matched by their ACF block ID when possible. On the first
- * editor open after a sync, ACF doesn't recognize the mainsite block IDs
- * and generates new ones - so the IDs in the DB won't match the editor.
- * In that case we fall back to matching by block type and position
- * (e.g. 2nd "acf/image-content" in both). Once saved, the new IDs are
- * in the DB and will match on future saves.
- *
- * @param string $old_content Post content from the database.
- * @param string $new_content Post content from the editor save.
- * @return string Content with image IDs restored where needed.
- */
-function restore_wiped_image_ids( $old_content, $new_content ) {
-  $old_blocks = parse_blocks( $old_content );
-  $new_blocks = parse_blocks( $new_content );
+// /**
+//  * Go through each block, find image fields that were blanked out,
+//  * and put the old IDs back if they're valid blog 1 attachments.
+//  *
+//  * Blocks are matched by their ACF block ID when possible. On the first
+//  * editor open after a sync, ACF doesn't recognize the mainsite block IDs
+//  * and generates new ones - so the IDs in the DB won't match the editor.
+//  * In that case we fall back to matching by block type and position
+//  * (e.g. 2nd "acf/image-content" in both). Once saved, the new IDs are
+//  * in the DB and will match on future saves.
+//  *
+//  * @param string $old_content Post content from the database.
+//  * @param string $new_content Post content from the editor save.
+//  * @return string Content with image IDs restored where needed.
+//  */
+// function restore_wiped_image_ids( $old_content, $new_content ) {
+//   $old_blocks = parse_blocks( $old_content );
+//   $new_blocks = parse_blocks( $new_content );
 
-  // Build a lookup of old blocks by their ACF block ID, so we can
-  // quickly find the old version of a block when comparing.
-  $old_blocks_by_id = [];
-  foreach ( $old_blocks as $block ) {
-    $block_id = $block['attrs']['id'] ?? '';
-    if ( $block_id ) {
-      $old_blocks_by_id[ $block_id ] = $block;
-    }
-  }
+//   // Build a lookup of old blocks by their ACF block ID, so we can
+//   // quickly find the old version of a block when comparing.
+//   $old_blocks_by_id = [];
+//   foreach ( $old_blocks as $block ) {
+//     $block_id = $block['attrs']['id'] ?? '';
+//     if ( $block_id ) {
+//       $old_blocks_by_id[ $block_id ] = $block;
+//     }
+//   }
 
-  // Also group old blocks by type (e.g. "acf/image-content") so we can
-  // fall back to matching by position when ACF has regenerated block IDs.
-  $old_blocks_by_name = [];
-  foreach ( $old_blocks as $block ) {
-    $name = $block['blockName'] ?? '';
-    if ( $name ) {
-      $old_blocks_by_name[ $name ][] = $block;
-    }
-  }
+//   // Also group old blocks by type (e.g. "acf/image-content") so we can
+//   // fall back to matching by position when ACF has regenerated block IDs.
+//   $old_blocks_by_name = [];
+//   foreach ( $old_blocks as $block ) {
+//     $name = $block['blockName'] ?? '';
+//     if ( $name ) {
+//       $old_blocks_by_name[ $name ][] = $block;
+//     }
+//   }
 
-  $name_counters = [];
-  $modified = false;
+//   $name_counters = [];
+//   $modified = false;
 
-  foreach ( $new_blocks as $block_index => $new_block ) {
-    $block_name = $new_block['blockName'] ?? '';
-    if ( empty( $block_name ) ) {
-      continue;
-    }
+//   foreach ( $new_blocks as $block_index => $new_block ) {
+//     $block_name = $new_block['blockName'] ?? '';
+//     if ( empty( $block_name ) ) {
+//       continue;
+//     }
 
-    // Find the same block in the old content. Try by block ID first
-    // (handles reordering), fall back to position (handles regenerated IDs after sync).
-    $block_id = $new_block['attrs']['id'] ?? '';
-    $old_block = null;
+//     // Find the same block in the old content. Try by block ID first
+//     // (handles reordering), fall back to position (handles regenerated IDs after sync).
+//     $block_id = $new_block['attrs']['id'] ?? '';
+//     $old_block = null;
 
-    if ( $block_id && isset( $old_blocks_by_id[ $block_id ] ) ) {
-      $old_block = $old_blocks_by_id[ $block_id ];
-    }
+//     if ( $block_id && isset( $old_blocks_by_id[ $block_id ] ) ) {
+//       $old_block = $old_blocks_by_id[ $block_id ];
+//     }
 
-    // No ID match - count how many of this block type we've seen so far
-    // and use that to pick the matching old block by order.
-    // E.g. if this is the 2nd acf/image-content we've looped over,
-    // match it to the 2nd acf/image-content in the old content.
-    if ( ! $old_block && isset( $old_blocks_by_name[ $block_name ] ) ) {
-      // Get how many blocks of this type we have already processed
-      $index = $name_counters[ $block_name ] ?? 0;
-      // Increment counter for next block of this type
-      $name_counters[ $block_name ] = $index + 1;
+//     // No ID match - count how many of this block type we've seen so far
+//     // and use that to pick the matching old block by order.
+//     // E.g. if this is the 2nd acf/image-content we've looped over,
+//     // match it to the 2nd acf/image-content in the old content.
+//     if ( ! $old_block && isset( $old_blocks_by_name[ $block_name ] ) ) {
+//       // Get how many blocks of this type we have already processed
+//       $index = $name_counters[ $block_name ] ?? 0;
+//       // Increment counter for next block of this type
+//       $name_counters[ $block_name ] = $index + 1;
 
-      // Match by position: 1st new block -> 1st old block etc...
-      if ( isset( $old_blocks_by_name[ $block_name ][ $index ] ) ) {
-        $old_block = $old_blocks_by_name[ $block_name ][ $index ];
-      }
-    }
+//       // Match by position: 1st new block -> 1st old block etc...
+//       if ( isset( $old_blocks_by_name[ $block_name ][ $index ] ) ) {
+//         $old_block = $old_blocks_by_name[ $block_name ][ $index ];
+//       }
+//     }
 
-    if ( ! $old_block ) {
-      continue;
-    }
+//     if ( ! $old_block ) {
+//       continue;
+//     }
 
-    // Old block's data array with all the data fields.
-    $old_data = $old_block['attrs']['data'] ?? [];
+//     // Old block's data array with all the data fields.
+//     $old_data = $old_block['attrs']['data'] ?? [];
 
-    if ( empty( $old_data ) || ! isset( $new_block['attrs']['data'] ) ) {
-      continue;
-    }
+//     if ( empty( $old_data ) || ! isset( $new_block['attrs']['data'] ) ) {
+//       continue;
+//     }
 
-    // Go through the old block's fields looking for image IDs that were blanked out.
-    foreach ( $old_data as $key => $old_value ) {
-      // Skip ACF internal keys like _background_image.
-      if ( str_starts_with( $key, '_' ) ) {
-        continue;
-      }
+//     // Go through the old block's fields looking for image IDs that were blanked out.
+//     foreach ( $old_data as $key => $old_value ) {
+//       // Skip ACF internal keys like _background_image.
+//       if ( str_starts_with( $key, '_' ) ) {
+//         continue;
+//       }
 
-      // Only look at numeric values (potential attachment IDs).
-      if ( empty( $old_value ) || ! is_numeric( $old_value ) ) {
-        continue;
-      }
+//       // Only look at numeric values (potential attachment IDs).
+//       if ( empty( $old_value ) || ! is_numeric( $old_value ) ) {
+//         continue;
+//       }
 
-      // Skip if the value is still set in the new content.
-      $new_value = $new_block['attrs']['data'][ $key ] ?? '';
-      if ( '' !== $new_value && null !== $new_value ) {
-        continue;
-      }
+//       // Skip if the value is still set in the new content.
+//       $new_value = $new_block['attrs']['data'][ $key ] ?? '';
+//       if ( '' !== $new_value && null !== $new_value ) {
+//         continue;
+//       }
 
-      // Check that this field is actually an image field. First get the ACF field key.
-      $field_key = $old_data[ "_{$key}" ] ?? $new_block['attrs']['data'][ "_{$key}" ] ?? '';
-      if ( ! $field_key ) {
-        continue;
-      }
+//       // Check that this field is actually an image field. First get the ACF field key.
+//       $field_key = $old_data[ "_{$key}" ] ?? $new_block['attrs']['data'][ "_{$key}" ] ?? '';
+//       if ( ! $field_key ) {
+//         continue;
+//       }
 
-      // Now look up the field definition and verify it's an image type.
-      $field = acf_get_field( $field_key );
-      if ( ! $field || 'image' !== $field['type'] ) {
-        continue;
-      }
+//       // Now look up the field definition and verify it's an image type.
+//       $field = acf_get_field( $field_key );
+//       if ( ! $field || 'image' !== $field['type'] ) {
+//         continue;
+//       }
 
-      // Make sure the ID is a real attachment on blog 1 before restoring.
-      switch_to_blog( 1 );
-      $attachment = get_post( (int) $old_value );
-      $is_valid = $attachment && 'attachment' === $attachment->post_type;
-      restore_current_blog();
+//       // Make sure the ID is a real attachment on blog 1 before restoring.
+//       switch_to_blog( 1 );
+//       $attachment = get_post( (int) $old_value );
+//       $is_valid = $attachment && 'attachment' === $attachment->post_type;
+//       restore_current_blog();
 
-      if ( $is_valid ) {
-        $new_blocks[ $block_index ]['attrs']['data'][ $key ] = (int) $old_value;
-        $modified = true;
-      }
-    }
-  }
+//       if ( $is_valid ) {
+//         $new_blocks[ $block_index ]['attrs']['data'][ $key ] = (int) $old_value;
+//         $modified = true;
+//       }
+//     }
+//   }
 
-  if ( $modified ) {
-    return serialize_blocks( $new_blocks );
-  }
+//   if ( $modified ) {
+//     return serialize_blocks( $new_blocks );
+//   }
 
-  return $new_content;
-}
+//   return $new_content;
+// }
