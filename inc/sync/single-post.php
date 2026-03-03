@@ -31,7 +31,7 @@ function attach_sync_data( $post ) {
  * Rewrites links inside post content to correctly point to multisite blog.
  */
 function rewrite_mainsite_links( $content ) {
-  return str_replace( 'upcloud.test/blog', 'upcloud.test/global/blog', $content );
+  return str_replace( 'upcloud.com/blog', 'upcloud.com/global/blog', $content );
 }
 
 /**
