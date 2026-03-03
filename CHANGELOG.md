@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.4.1] - 2026-03-03
+### Added
+- `rewrite_mainsite_links` function to rewrite post content URLs to use multisite path instead of mainsite path.
+
 ## [1.4.0] - 2026-02-17
 
 ### Added

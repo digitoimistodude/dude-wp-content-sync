@@ -28,6 +28,13 @@ function attach_sync_data( $post ) {
 }
 
 /**
+ * Rewrites links inside post content to correctly point to multisite blog.
+ */
+function rewrite_mainsite_links( $content ) {
+  return str_replace( 'upcloud.test/blog', 'upcloud.test/global/blog', $content );
+}
+
+/**
  * Sync a single post to the current blog context.
  *
  * @param WP_Post $source_post Source post object (with synced_meta property).
@@ -111,7 +118,7 @@ function sync_single_post( $source_post, $post_type ) {
   $post_data = [
     'post_author'    => $source_post->post_author,
     'post_title'     => $source_post->post_title,
-    'post_content'   => wp_slash( $source_post->post_content ),
+    'post_content'   => wp_slash( rewrite_mainsite_links( $source_post->post_content ) ),
     'post_excerpt'   => $source_post->post_excerpt,
     'post_status'    => $source_post->post_status,
     'post_type'      => $post_type,
