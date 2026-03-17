@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.4.2] - 2026-03-17
+### Fixed
+- `rewrite_mainsite_links` now uses `\b` word boundary instead of literal `/` in the negative lookahead, preventing double-rewrite of URLs like `upcloud.com/global` (without trailing slash)
+- `rewrite_mainsite_links` now excludes `upcloud.com/media/` paths from rewriting, as media files are served from the root regardless of subsite
+- `rewrite_mainsite_links` now uses a negative lookbehind `(?<![a-z])` to prevent rewriting subdomain URLs like `signup.upcloud.com/` or `go.upcloud.com/`
+
 ## [1.4.1] - 2026-03-03
 ### Added
 - `rewrite_mainsite_links` function to rewrite post content URLs to use multisite path instead of mainsite path.
