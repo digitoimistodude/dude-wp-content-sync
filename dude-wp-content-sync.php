@@ -3,7 +3,7 @@
  * Plugin Name: Dude WP Content Sync
  * Plugin URI: https://www.dude.fi
  * Description: Syncs content from mainsite to multisite.
- * Version: 1.4.2
+ * Version: 1.5.0
  * Author: Digitoimisto Dude Oy
  * Author URI: https://github.com/digitoimistodude/dude-wp-content-sync
  * Text Domain: dude-wp-content-sync
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Plugin constants
-define( 'DUDE_CONTENT_SYNC_VERSION', '1.4.2' );
+define( 'DUDE_CONTENT_SYNC_VERSION', '1.5.0' );
 define( 'DUDE_CONTENT_SYNC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DUDE_CONTENT_SYNC_URL', plugin_dir_url( __FILE__ ) );
 
@@ -38,6 +38,7 @@ function init() {
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/taxonomies.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/post-meta.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/hash.php';
+  require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/block-references.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/single-post.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/posts.php';
   require_once DUDE_CONTENT_SYNC_PATH . 'inc/sync/sync-back.php';

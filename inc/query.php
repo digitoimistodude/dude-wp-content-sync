@@ -70,6 +70,9 @@ function get_syncable_post_types() {
   // Remove post types that should not be synced.
   $post_types = array_diff( $post_types, [ 'attachment', 'rank_math_locations' ] );
 
+  // Patterns (synced and unsynced) aren't public, but pages use them.
+  $post_types[] = 'wp_block';
+
   // Filter to allow customization.
   return apply_filters( 'dude_content_sync_post_types', $post_types );
 }

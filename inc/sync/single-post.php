@@ -25,6 +25,7 @@ function attach_sync_data( $post ) {
   $post->synced_terms = get_post_taxonomies_data( $post->ID );
   $post->synced_thumbnail_url = get_the_post_thumbnail_url( $post->ID, 'full' );
   $post->synced_primary_term_slugs = get_rank_math_primary_term_slugs( $post->synced_meta );
+  $post->synced_block_references = get_block_references( $post->post_content );
 }
 
 /**
@@ -76,7 +77,7 @@ function sync_single_post( $source_post, $post_type ) {
 
     if ( $stored_target_hash && $stored_source_hash ) {
       // Check if source has changed.
-      if ( $source_hash === $stored_source_hash ) {
+      if ( $source_hash === $stored_source_hash && ! has_outdated_block_ids( $source_post, $existing ) ) {
         // Source unchanged - no need to sync.
         return 'skipped';
       }
@@ -118,7 +119,7 @@ function sync_single_post( $source_post, $post_type ) {
   $post_data = [
     'post_author'    => $source_post->post_author,
     'post_title'     => $source_post->post_title,
-    'post_content'   => wp_slash( rewrite_mainsite_links( $source_post->post_content ) ),
+    'post_content'   => wp_slash( rewrite_mainsite_links( remap_block_ids( $source_post->post_content, $source_post->synced_block_references ?? [] ) ) ),
     'post_excerpt'   => $source_post->post_excerpt,
     'post_status'    => $source_post->post_status,
     'post_type'      => $post_type,

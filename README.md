@@ -16,6 +16,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Syncs post content, meta, taxonomies, and featured images
 - Page hierarchy (parent-child) preserved for hierarchical post types
 - ACF post_object, relationship, and taxonomy fields mapped to local IDs on subsites
+- Patterns (synced and unsynced) synced, and post and term IDs in block attributes mapped to the subsite's copies
 - Rank Math primary term IDs remapped to target site terms
 - Content hash comparison to skip unchanged posts
 - Locally edited posts on subsites are automatically excluded from future syncs
@@ -31,6 +32,7 @@ Syncs content from the main site to subsites in a WordPress multisite network.
 - Comment and ping status
 - All post meta (ACF fields, custom fields)
 - Taxonomies (categories, tags, custom taxonomies)
+- Post and term IDs in block attributes (synced pattern references and blocks registered with `dude_content_sync_block_id_attributes`), mapped to the subsite's copies
 - Featured image ID (displayed via mu-plugin fallback)
 
 ## Usage
@@ -97,6 +99,23 @@ add_filter( 'dude_content_sync_post_types', function( $post_types ) {
   // Remove a post type
   unset( $post_types['product'] );
   return $post_types;
+} );
+```
+
+### `dude_content_sync_block_id_attributes`
+
+Blocks whose attributes store post or term IDs, such as `core/block` (a synced pattern) with `ref`. When a post syncs, these IDs are mapped to the subsite's copies of the posts and terms. A referenced post that hasn't been synced yet is synced first. Copies synced before their IDs could be mapped are updated on the next sync, even when the source hasn't changed.
+
+The value can be a single ID or an array of IDs. Terms are matched by slug.
+
+```php
+add_filter( 'dude_content_sync_block_id_attributes', function( $attributes ) {
+  $attributes['acme/featured-post'] = [ 'postId' => 'post' ];
+  $attributes['acme/post-list'] = [
+    'postIds'  => 'post',
+    'category' => 'term',
+  ];
+  return $attributes;
 } );
 ```
 

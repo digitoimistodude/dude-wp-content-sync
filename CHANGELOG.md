@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0] - 2026-10-08
+### Added
+- Patterns (`wp_block`, synced and unsynced) are synced to subsites
+- Post and term IDs in block attributes are mapped to the subsite's copies on sync, starting with `core/block` (synced pattern references). Referenced posts that haven't been synced yet are synced first
+- `dude_content_sync_block_id_attributes` filter for blocks whose attributes store post or term IDs
+
+### Fixed
+- Copies whose block IDs still point to main site posts are synced again even when the source hasn't changed, so posts synced before the mapping existed get fixed on the next sync
+
 ## [1.4.2] - 2026-03-17
 ### Fixed
 - `rewrite_mainsite_links` now uses `\b` word boundary instead of literal `/` in the negative lookahead, preventing double-rewrite of URLs like `upcloud.com/global` (without trailing slash)
