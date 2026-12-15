@@ -1,5 +1,9 @@
 # Changelog
 
+### 1.6.0: 2026-12-15
+* Add dude_content_sync_post_content filter, Ref: UP-1017
+* Remove hardcoded link rewriting, Ref: UP-1017
+
 ### 1.5.1: 2026-12-15
 * Add GPL-3.0 license file, Ref: UP-1017
 * Replace GitBook link with full docs in README, Ref: UP-1017
@@ -16,9 +20,9 @@
 
 ## [1.4.2] - 2026-03-17
 ### Fixed
-- `rewrite_mainsite_links` now uses `\b` word boundary instead of literal `/` in the negative lookahead, preventing double-rewrite of URLs like `upcloud.com/global` (without trailing slash)
-- `rewrite_mainsite_links` now excludes `upcloud.com/media/` paths from rewriting, as media files are served from the root regardless of subsite
-- `rewrite_mainsite_links` now uses a negative lookbehind `(?<![a-z])` to prevent rewriting subdomain URLs like `signup.upcloud.com/` or `go.upcloud.com/`
+- `rewrite_mainsite_links` now uses `\b` word boundary instead of literal `/` in the negative lookahead, preventing double-rewrite of URLs like `example.com/global` (without trailing slash)
+- `rewrite_mainsite_links` now excludes `example.com/media/` paths from rewriting, as media files are served from the root regardless of subsite
+- `rewrite_mainsite_links` now uses a negative lookbehind `(?<![a-z])` to prevent rewriting subdomain URLs like `signup.example.com/` or `go.example.com/`
 
 ## [1.4.1] - 2026-03-03
 ### Added

@@ -29,10 +29,22 @@ function attach_sync_data( $post ) {
 }
 
 /**
- * Rewrites links inside post content to correctly point to multisite blog.
+ * Filter the content that is saved to the subsite's copy.
+ *
+ * @param string  $content     Post content with block IDs mapped to the subsite.
+ * @param WP_Post $source_post Source post on the main site.
+ * @return string Content for the subsite.
  */
-function rewrite_mainsite_links( $content ) {
-  return preg_replace( '/(?<![a-z.])upcloud\.com\/(?!global\b|media\/)/', 'upcloud.com/global/', $content );
+function filter_synced_content( $content, $source_post ) {
+  /**
+   * Filter the synced post content, for example to point main site links to the subsite.
+   *
+   * Runs on the subsite. Must return the same result every time for the same content.
+   *
+   * @param string  $content     Post content.
+   * @param WP_Post $source_post Source post on the main site.
+   */
+  return apply_filters( 'dude_content_sync_post_content', $content, $source_post );
 }
 
 /**
@@ -119,7 +131,7 @@ function sync_single_post( $source_post, $post_type ) {
   $post_data = [
     'post_author'    => $source_post->post_author,
     'post_title'     => $source_post->post_title,
-    'post_content'   => wp_slash( rewrite_mainsite_links( remap_block_ids( $source_post->post_content, $source_post->synced_block_references ?? [] ) ) ),
+    'post_content'   => wp_slash( filter_synced_content( remap_block_ids( $source_post->post_content, $source_post->synced_block_references ?? [] ), $source_post ) ),
     'post_excerpt'   => $source_post->post_excerpt,
     'post_status'    => $source_post->post_status,
     'post_type'      => $post_type,

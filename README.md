@@ -51,11 +51,10 @@ Some values are set in the code for the site the plugin was built for:
 | What | Where | Value |
 |---|---|---|
 | Main site | Throughout the plugin | Always blog 1 |
-| Link rewriting | `rewrite_mainsite_links()` in `inc/sync/single-post.php` | `upcloud.com/` becomes `upcloud.com/global/` |
 | Hreflang languages | `echo_hreflang_tags()` in `inc/seo.php` | `x-default` and `en` for the main site, `en-us` for the subsite |
 | Hreflang subsite | `output_hreflang_tags()` in `inc/seo.php` | Blog 3 when `WP_ENV` is `production`, otherwise blog 2, unless filtered |
 
-On other domains the link rewriting does nothing, so synced content keeps its links to the main site until you change the function.
+Links in synced content keep pointing to the main site. To point them to the subsite, use the [`dude_content_sync_post_content`](#dude_content_sync_post_content) filter.
 
 ## How it works
 
@@ -186,6 +185,18 @@ add_filter( 'dude_content_sync_target_blog', function( $blog_id, $post = null ) 
   return 3;
 }, 10, 2 );
 ```
+
+### `dude_content_sync_post_content`
+
+Change the post content before it's saved to the subsite, for example to point links to the subsite. The callback must return the same result every time for the same content.
+
+```php
+add_filter( 'dude_content_sync_post_content', function( $content ) {
+  return str_replace( 'https://example.com/blog/', 'https://example.com/global/blog/', $content );
+} );
+```
+
+Add the filter in code that is loaded on the main site, also when you run WP-CLI. If it's in the theme, `wp --skip-themes` skips it.
 
 ### `dude_content_sync_block_id_attributes`
 

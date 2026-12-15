@@ -231,5 +231,5 @@ function has_outdated_block_ids( $source_post, $existing ) {
     return false;
   }
 
-  return rewrite_mainsite_links( remap_block_ids( $source_post->post_content, $references ) ) !== $existing->post_content;
+  return filter_synced_content( remap_block_ids( $source_post->post_content, $references ), $source_post ) !== $existing->post_content;
 }
