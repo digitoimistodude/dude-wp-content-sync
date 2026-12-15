@@ -3,6 +3,7 @@
 ### 1.5.1: 2026-12-15
 * Add GPL-3.0 license file, Ref: UP-1017
 * Replace GitBook link with full docs in README, Ref: UP-1017
+* Add companion mu-plugin for image fallback, Ref: UP-1017
 
 ## [1.5.0] - 2026-10-08
 ### Added

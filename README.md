@@ -7,7 +7,8 @@ One-way content sync from the main site (blog 1) to a subsite in a WordPress mul
 - WordPress Multisite, 5.9 or newer
 - PHP 7.4+
 - [Advanced Custom Fields](https://www.advancedcustomfields.com/), if the content uses ACF fields or blocks
-- A companion mu-plugin that shows main site images on subsites, see [Image handling](#image-handling)
+- The companion mu-plugin in `mu-plugin/`, which shows main site images on subsites
+- [air-helper](https://github.com/digitoimistodude/air-helper), only if the theme uses its `native_lazyload_tag()` function
 
 ## Installation
 
@@ -24,11 +25,17 @@ One-way content sync from the main site (blog 1) to a subsite in a WordPress mul
    wp plugin activate dude-wp-content-sync --network
    ```
 
-3. If your target subsite isn't blog 2, set it with the [`dude_content_sync_target_blog`](#dude_content_sync_target_blog) filter.
+3. Copy the companion mu-plugin to your mu-plugins directory. WordPress doesn't load it from the plugin's own folder:
 
-4. Check the site-specific parts in [Adapting to your site](#adapting-to-your-site).
+   ```bash
+   cp dude-wp-content-sync/mu-plugin/multisite-lazyload.php ../mu-plugins/
+   ```
 
-5. Run the first sync from the main site:
+4. If your target subsite isn't blog 2, set it with the [`dude_content_sync_target_blog`](#dude_content_sync_target_blog) filter.
+
+5. Check the site-specific parts in [Adapting to your site](#adapting-to-your-site).
+
+6. Run the first sync from the main site:
 
    ```bash
    wp content-sync list-types
@@ -138,13 +145,13 @@ If all posts show as modified after a hash algorithm change, run `wp content-syn
 
 Images (featured images, ACF image fields) are not copied to subsites. Attachment IDs are synced as-is, so the media library stays in one place.
 
-A companion mu-plugin handles image fallback to the main site. It isn't included in this repository. Without it, synced images don't show on subsites. It needs to:
+The companion mu-plugin, `mu-plugin/multisite-lazyload.php`, fetches images from blog 1 when the attachment doesn't exist on the subsite. Without it, synced images don't show on subsites. It:
 
-- Override `native_lazyload_tag()`, if the theme uses that function from [air-helper](https://github.com/digitoimistodude/air-helper)
-- Filter `wp_get_attachment_image` for core WordPress image functions
-- Filter `rest_post_dispatch`, so the block editor can preview featured images
+- Overrides `native_lazyload_tag()` from air-helper, including WP SmartCrop focal points
+- Filters `wp_get_attachment_image` for core WordPress image functions
+- Filters `rest_post_dispatch`, so the block editor can preview images and ACF doesn't treat them as missing
 
-Each one fetches the image from blog 1 when the attachment doesn't exist on the subsite.
+When you update the plugin, copy the file to your mu-plugins directory again if it has changed.
 
 ### Block image preservation
 
