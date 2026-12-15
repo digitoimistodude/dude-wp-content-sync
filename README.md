@@ -1,51 +1,99 @@
 # Dude WP Content Sync
 
-Syncs content from the main site to subsites in a WordPress multisite network.
-
-[More comprehensive documentation on GitBook](https://app.gitbook.com/o/PedExJWZmbCiZe4gDwKC/s/VVikkYgIZ9miBzwYDCYh/~/edit/~/changes/1517/how-tos/install-and-setup-dude-wp-content-sync-plugin)
+One-way content sync from the main site (blog 1) to a subsite in a WordPress multisite network.
 
 ## Requirements
 
-- WordPress Multisite
+- WordPress Multisite, 5.9 or newer
 - PHP 7.4+
+- [Advanced Custom Fields](https://www.advancedcustomfields.com/), if the content uses ACF fields or blocks
+- A companion mu-plugin that shows main site images on subsites, see [Image handling](#image-handling)
 
-## Features
+## Installation
 
-- Automatic sync when posts are saved on main site
-- Manual batch sync via WP-CLI
-- Syncs post content, meta, taxonomies, and featured images
-- Page hierarchy (parent-child) preserved for hierarchical post types
-- ACF post_object, relationship, and taxonomy fields mapped to local IDs on subsites
-- Patterns (synced and unsynced) synced, and post and term IDs in block attributes mapped to the subsite's copies
-- Rank Math primary term IDs remapped to target site terms
-- Content hash comparison to skip unchanged posts
-- Locally edited posts on subsites are automatically excluded from future syncs
-- Re-baseline hashes via WP-CLI after hash algorithm changes
-- Hreflang tags for synced posts (x-default, en, en-us) to prevent duplicate content issues
-- Admin column showing sync status
+1. Clone the plugin into your plugins directory:
+
+   ```bash
+   cd /path/to/wordpress/content/plugins/
+   git clone https://github.com/digitoimistodude/dude-wp-content-sync.git
+   ```
+
+2. Network activate it. The main site runs the sync, and the subsites need the plugin for ACF field mapping, image preservation and hreflang tags:
+
+   ```bash
+   wp plugin activate dude-wp-content-sync --network
+   ```
+
+3. If your target subsite isn't blog 2, set it with the [`dude_content_sync_target_blog`](#dude_content_sync_target_blog) filter.
+
+4. Check the site-specific parts in [Adapting to your site](#adapting-to-your-site).
+
+5. Run the first sync from the main site:
+
+   ```bash
+   wp content-sync list-types
+   wp content-sync run
+   ```
+
+**Back up the subsite first.** If it already has its own post with the same slug and post type as a main site post, the first sync overwrites it.
+
+## Adapting to your site
+
+Some values are set in the code for the site the plugin was built for:
+
+| What | Where | Value |
+|---|---|---|
+| Main site | Throughout the plugin | Always blog 1 |
+| Link rewriting | `rewrite_mainsite_links()` in `inc/sync/single-post.php` | `upcloud.com/` becomes `upcloud.com/global/` |
+| Hreflang languages | `echo_hreflang_tags()` in `inc/seo.php` | `x-default` and `en` for the main site, `en-us` for the subsite |
+| Hreflang subsite | `output_hreflang_tags()` in `inc/seo.php` | Blog 3 when `WP_ENV` is `production`, otherwise blog 2, unless filtered |
+
+On other domains the link rewriting does nothing, so synced content keeps its links to the main site until you change the function.
+
+## How it works
+
+1. A post is saved on the main site, or a batch sync is run with WP-CLI.
+2. The plugin collects the post's data, meta, terms and block references.
+3. It switches to the subsite and looks for an existing copy, first by slug and then by the stored source post ID.
+4. It compares content hashes and skips the post if nothing has changed or if the copy has been edited on the subsite.
+5. Otherwise it creates or updates the copy and stores new hashes.
+
+Deleting a post on the main site doesn't delete its copy on the subsite.
 
 ## Synced data
 
-- Title, content, excerpt
+- Title, content, excerpt, author
 - Post status, slug, dates
 - Post parent (page hierarchy)
 - Comment and ping status
-- All post meta (ACF fields, custom fields)
+- Post meta (ACF fields, custom fields), except internal keys such as `_edit_lock`
 - Taxonomies (categories, tags, custom taxonomies)
-- Post and term IDs in block attributes (synced pattern references and blocks registered with `dude_content_sync_block_id_attributes`), mapped to the subsite's copies
-- Featured image ID (displayed via mu-plugin fallback)
+- Post and term IDs in block attributes, mapped to the subsite's copies
+- Featured image ID
+
+All public post types except attachments and Rank Math locations are synced, plus patterns (`wp_block`, synced and unsynced).
+
+### Taxonomies
+
+Terms are matched by slug. Missing terms are created on the subsite. If a post has no terms in a taxonomy on the main site, they are removed from the copy too. Rank Math primary terms are mapped to the subsite's term IDs.
+
+### Page hierarchy
+
+Batch sync handles top-level pages before their children. If a child is synced before its parent, it is linked to the parent once the parent is synced.
+
+### ACF fields
+
+`post_object`, `relationship` and `taxonomy` fields keep the main site's IDs in the database. On subsites they are mapped to local IDs when ACF loads the value, so the referenced posts must be synced too.
 
 ## Usage
 
 ### Automatic sync
 
-Posts saved on the main site automatically sync to blog 2. The sync respects:
-
-- Posts locally modified on the subsite (detected via content hash comparison)
+Saving a post on the main site syncs it to the target blog, blog 2 by default. This applies to every post status, so drafts are synced as drafts. Autosaves and revisions are ignored.
 
 ### Manual sync via WP-CLI
 
-WP-CLI avoids HTTP timeout issues when syncing large amounts of content.
+Batch sync only includes published posts. Run the commands on the main site.
 
 ```bash
 # List syncable post types with post counts
@@ -72,21 +120,41 @@ wp content-sync fix-images
 wp content-sync fix-images --blog_id=3
 ```
 
+The commands don't use the `dude_content_sync_target_blog` filter. Pass `--blog_id` if your target isn't blog 2.
+
+## Editing posts on a subsite
+
+Editing a synced post on a subsite automatically excludes it from future syncs. The plugin notices that the content hash no longer matches and leaves the post alone.
+
+- A "Modified status" column in the post lists shows "Modified" for these posts, on both the main site and the subsite.
+- The subsite's post lists show a notice explaining this to editors.
+- Only the modified status is sent back to the main site, never the content.
+
+To restore syncing for a single post, delete it on the subsite and resave it on the main site. A fresh copy is created.
+
+If all posts show as modified after a hash algorithm change, run `wp content-sync rehash`. It recalculates the hashes but skips posts flagged as modified on the main site (`_modified_on_multisite`).
+
 ## Image handling
 
-Images (featured images, ACF image fields) are not copied to subsites. Instead, attachment IDs are synced as-is.
+Images (featured images, ACF image fields) are not copied to subsites. Attachment IDs are synced as-is, so the media library stays in one place.
 
-A companion mu-plugin handles image fallback to the main site:
-- Overrides `native_lazyload_tag()` for theme image functions
-- Filters `wp_get_attachment_image` for core WordPress image functions
+A companion mu-plugin handles image fallback to the main site. It isn't included in this repository. Without it, synced images don't show on subsites. It needs to:
 
-Both automatically fetch images from the main site when the attachment doesn't exist locally on the subsite.
+- Override `native_lazyload_tag()`, if the theme uses that function from [air-helper](https://github.com/digitoimistodude/air-helper)
+- Filter `wp_get_attachment_image` for core WordPress image functions
+- Filter `rest_post_dispatch`, so the block editor can preview featured images
+
+Each one fetches the image from blog 1 when the attachment doesn't exist on the subsite.
 
 ### Block image preservation
 
-When editing a post on a subsite, the block editor can't find blog 1 attachments locally and blanks out image fields on save. The plugin intercepts saves and restores any image IDs that were wiped, so the mu-plugin fallback continues to work.
+When editing a post on a subsite, the block editor can't find blog 1 attachments locally and blanks out ACF image fields on save. The plugin intercepts saves and restores the wiped image IDs. This covers top-level blocks, not blocks nested inside other blocks.
 
-Note: this means images cannot be removed via the editor on subsites. To remove an image, edit the post on the main site and re-sync.
+This also means those images can't be removed in the editor on subsites. To remove an image, edit the post on the main site and sync again.
+
+## Hreflang tags
+
+Synced posts get `x-default`, `en` and `en-us` hreflang tags on both sites, so search engines treat the pages as regional versions and not as duplicates.
 
 ## Filters
 
@@ -100,6 +168,16 @@ add_filter( 'dude_content_sync_post_types', function( $post_types ) {
   unset( $post_types['product'] );
   return $post_types;
 } );
+```
+
+### `dude_content_sync_target_blog`
+
+Change the target blog for automatic sync and hreflang tags. The post is only passed during automatic sync, so give `$post` a default value.
+
+```php
+add_filter( 'dude_content_sync_target_blog', function( $blog_id, $post = null ) {
+  return 3;
+}, 10, 2 );
 ```
 
 ### `dude_content_sync_block_id_attributes`
@@ -119,10 +197,42 @@ add_filter( 'dude_content_sync_block_id_attributes', function( $attributes ) {
 } );
 ```
 
-## Excluding posts from sync
+## Meta keys
 
-Editing a synced post on a subsite automatically excludes it from future syncs. The plugin detects local modifications via content hash comparison and skips those posts during sync.
+| Meta key | Stored on | Purpose |
+|---|---|---|
+| `_content_sync_hash` | Subsite | Hash of the copy after the last sync, used to detect local edits |
+| `_content_sync_source_hash` | Subsite | Hash of the main site post at the last sync, used to detect changes |
+| `_sync_source_post_id` | Subsite | ID of the post on the main site |
+| `_sync_source_parent_id` | Subsite | ID of the parent post on the main site |
+| `_synced_to_multisite` | Main site | The post has been synced |
+| `_modified_on_multisite` | Main site | The copy has been edited on the subsite |
 
-To restore syncing for a single post, delete it on the subsite and resave (or batch sync) from the main site. The post gets created fresh with new matching hashes.
+## Troubleshooting
 
-If all posts show as modified after a hash algorithm change, run `wp content-sync rehash` to re-baseline. This recalculates hashes for all posts while skipping genuinely modified posts (identified by `_modified_on_multisite` on the source).
+### A post doesn't sync
+
+- Check that its post type is listed by `wp content-sync list-types`.
+- Check whether the copy is marked as "Modified" on the subsite. Edited copies are skipped.
+- Check that the target blog exists.
+
+### Terms are missing on the subsite
+
+Check that the taxonomy is registered on the subsite too. Taxonomies that don't exist there are skipped.
+
+### Images don't show on the subsite
+
+- Check that the companion mu-plugin is installed and the main site's uploads are publicly accessible.
+- If image IDs have been wiped from blocks, run `wp content-sync fix-images --dry-run`, then `wp content-sync fix-images`.
+
+### An ACF field shows the wrong content
+
+Check that the referenced post has been synced, or that the term exists on the subsite with the same slug.
+
+### Posts show as modified without being edited
+
+Another plugin may be changing post meta on save. Meta from Relevanssi, Rank Math, Yoast and AIOSEO is already left out of the hash, except Rank Math primary terms.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md).
