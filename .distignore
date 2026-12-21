@@ -1,0 +1,22 @@
+# Files that don't belong in the release zip
+
+# Directories
+.git
+.github
+node_modules
+/vendor
+
+# Files
+.distignore
+.editorconfig
+.gitattributes
+.gitignore
+phpcs.xml
+
+# File types
+*.lock
+*.log
+*.sql
+*.tar.gz
+*.yml
+*.zip
