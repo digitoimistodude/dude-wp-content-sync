@@ -82,6 +82,11 @@ add_filter( 'wp_get_attachment_image', function ( $html, $attachment_id, $size, 
  * blog 1, so the editor preview works and image IDs are preserved.
  */
 add_filter( 'rest_post_dispatch', function ( $response, $server, $request ) {
+  // Only editors need the fallback, keep unpublished image data from logged-out visitors.
+  if ( ! current_user_can( 'edit_posts' ) ) {
+    return $response;
+  }
+
   if ( ! is_multisite() || get_current_blog_id() === 1 ) {
     return $response;
   }

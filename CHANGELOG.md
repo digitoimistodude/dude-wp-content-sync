@@ -1,5 +1,8 @@
 # Changelog
 
+### 1.6.1: 2026-12-21
+* Restrict media REST fallback to editors, Ref: UP-1019
+
 ### 1.6.0: 2026-12-15
 * Add dude_content_sync_post_content filter, Ref: UP-1017
 * Remove hardcoded link rewriting, Ref: UP-1017
