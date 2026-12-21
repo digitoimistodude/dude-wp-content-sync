@@ -1,5 +1,8 @@
 # Changelog
 
+### 1.6.2: 2026-12-21
+* Add updates through Plugin Update Checker, Ref: DEV-3438
+
 ### 1.6.1: 2026-12-21
 * Restrict media REST fallback to editors, Ref: UP-1019
 * Add release workflow, Ref: DEV-3436

@@ -3,7 +3,7 @@
  * Plugin Name: Dude WP Content Sync
  * Plugin URI: https://www.dude.fi
  * Description: Syncs content from mainsite to multisite.
- * Version: 1.6.1
+ * Version: 1.6.2
  * Author: Digitoimisto Dude Oy
  * Author URI: https://github.com/digitoimistodude/dude-wp-content-sync
  * Text Domain: dude-wp-content-sync
@@ -14,15 +14,21 @@
 
 namespace Dude_WP_Content_Sync;
 
+use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
+
 // Exit if accessed directly
 if ( ! defined( 'ABSPATH' ) ) {
   exit;
 }
 
 // Plugin constants
-define( 'DUDE_CONTENT_SYNC_VERSION', '1.6.1' );
+define( 'DUDE_CONTENT_SYNC_VERSION', '1.6.2' );
 define( 'DUDE_CONTENT_SYNC_PATH', plugin_dir_path( __FILE__ ) );
 define( 'DUDE_CONTENT_SYNC_URL', plugin_dir_url( __FILE__ ) );
+
+// Check for new releases, so WordPress can show and install updates.
+require DUDE_CONTENT_SYNC_PATH . 'plugin-update-checker/plugin-update-checker.php';
+PucFactory::buildUpdateChecker( 'https://githubupdates.dude.fi/plugins/digitoimistodude/dude-wp-content-sync', __FILE__, 'dude-wp-content-sync' );
 
 // Initialize
 add_action( 'plugins_loaded', __NAMESPACE__ . '\init' );

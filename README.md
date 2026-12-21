@@ -44,6 +44,14 @@ One-way content sync from the main site (blog 1) to a subsite in a WordPress mul
 
 **Back up the subsite first.** If it already has its own post with the same slug and post type as a main site post, the first sync overwrites it.
 
+## Updates
+
+WordPress shows new versions on the Plugins page and installs them like any other plugin update. The updates come from this repository's releases, through Dude's update server.
+
+An update doesn't touch the companion mu-plugin. When `mu-plugin/multisite-lazyload.php` changes, copy it to your mu-plugins directory again.
+
+If you maintain your own fork, remove the `PucFactory::buildUpdateChecker()` call from `dude-wp-content-sync.php` or point it to your own update server. Otherwise an update replaces your changes with this version.
+
 ## Adapting to your site
 
 Some values are set in the code for the site the plugin was built for:
